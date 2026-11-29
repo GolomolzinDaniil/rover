@@ -1,0 +1,28 @@
+# ROS 2 / colcon build output (also covers nested workspaces such as src/).
+**/build/
+**/install/
+**/log/
+
+# Python-generated files and test/type-check caches.
+**/__pycache__/
+*.py[cod]
+**/*.egg-info/
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.tox/
+.coverage
+coverage.xml
+
+# Local virtual environments.
+**/.venv/
+
+# ROS CLI logs generated inside the repository, if configured there.
+**/.ros/
+
+# OS metadata.
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+*.zip

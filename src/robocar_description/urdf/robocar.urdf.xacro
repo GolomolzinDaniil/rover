@@ -1,0 +1,158 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="robocar">
+  <!-- Geometry is generated from the Blender scene. Sensor extrinsics are estimates. -->
+  <xacro:property name="g" value="${xacro.load_yaml('../config/geometry.yaml')}"/>
+  <xacro:arg name="wheel_radius" default="0.0425"/>
+  <xacro:arg name="wheel_width" default="0.022"/>
+  <xacro:arg name="track" default="0.1938"/>
+  <xacro:arg name="laser_xyz" default="${g['laser_xyz']}"/>
+  <xacro:arg name="laser_rpy" default="0 0 3.141592653589793"/>
+  <xacro:arg name="gazebo_camera" default="false"/>
+  <xacro:arg name="gazebo_static" default="false"/>
+  <xacro:arg name="camera_xyz" default="${g['camera_xyz']}"/>
+  <xacro:arg name="camera_rpy" default="0 0 0"/>
+  <xacro:arg name="imu_xyz" default="${g['imu_xyz']}"/>
+  <xacro:arg name="imu_rpy" default="0 0 0"/>
+  <xacro:property name="radius" value="$(arg wheel_radius)"/>
+  <xacro:property name="width" value="$(arg wheel_width)"/>
+  <xacro:property name="separation" value="$(arg track)"/>
+
+  <xacro:macro name="visual" params="component scale:='1 1 1'">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://robocar_description/meshes/${component}.dae" scale="${scale}"/></geometry>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="box_collision" params="component">
+    <collision>
+      <origin xyz="${g['components'][component]['bbox_origin']}" rpy="0 0 0"/>
+      <geometry><box size="${g['components'][component]['bbox_size']}"/></geometry>
+    </collision>
+  </xacro:macro>
+  <xacro:macro name="fixed_component" params="component">
+    <link name="${component}_link">
+      <xacro:visual component="${component}"/>
+      <xacro:box_collision component="${component}"/>
+    </link>
+    <joint name="${component}_joint" type="fixed">
+      <parent link="base_link"/><child link="${component}_link"/>
+      <origin xyz="${g['components'][component]['xyz']}" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+  <xacro:macro name="sensor_frame" params="name xyz rpy">
+    <link name="${name}"/>
+    <joint name="${'laser' if name == 'laser_frame' else name.replace('_link','')}_joint" type="fixed">
+      <parent link="base_link"/><child link="${name}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- Flat-ground development model: axle origin directly above base_footprint. -->
+  <link name="base_footprint">
+    <!--
+      Gazebo's URDF-to-SDF converter drops a root link without inertia. This
+      small placeholder is only enabled for static visualization; replace it
+      with measured dynamics before making the simulated rover movable.
+    -->
+    <xacro:if value="$(arg gazebo_static)">
+      <inertial>
+        <mass value="0.001"/>
+        <inertia ixx="0.000001" ixy="0" ixz="0"
+                 iyy="0.000001" iyz="0" izz="0.000001"/>
+      </inertial>
+    </xacro:if>
+  </link>
+  <link name="base_link">
+    <xacro:visual component="chassis"/>
+    <xacro:box_collision component="chassis"/>
+  </link>
+  <joint name="base_height_joint" type="fixed">
+    <parent link="base_footprint"/><child link="base_link"/>
+    <origin xyz="0 0 ${radius}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Keep the display-only Gazebo model fixed until real dynamics are added. -->
+  <xacro:if value="$(arg gazebo_static)">
+    <gazebo><static>true</static></gazebo>
+  </xacro:if>
+
+  <xacro:macro name="wheel" params="side sign">
+    <link name="${side}_wheel_link">
+      <!-- Placeholder required by Gazebo's converter for static visualization. -->
+      <xacro:if value="$(arg gazebo_static)">
+        <inertial>
+          <mass value="0.01"/>
+          <inertia ixx="0.00001" ixy="0" ixz="0"
+                   iyy="0.00001" iyz="0" izz="0.00001"/>
+        </inertial>
+      </xacro:if>
+      <xacro:visual component="wheel_${side}" scale="${radius/0.0425} ${width/0.022} ${radius/0.0425}"/>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${radius}" length="${width}"/></geometry>
+      </collision>
+    </link>
+    <joint name="${side}_wheel_joint" type="continuous">
+      <parent link="base_link"/><child link="${side}_wheel_link"/>
+      <origin xyz="0 ${sign*separation/2} 0" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+  <xacro:wheel side="left" sign="1"/>
+  <xacro:wheel side="right" sign="-1"/>
+
+  <xacro:fixed_component component="motor_left"/>
+  <xacro:fixed_component component="motor_right"/>
+  <xacro:fixed_component component="encoder_left"/>
+  <xacro:fixed_component component="encoder_right"/>
+  <!-- Omni wheel is a fixed visual; its fork is in chassis. No roller contact dynamics. -->
+  <xacro:fixed_component component="caster"/>
+  <xacro:fixed_component component="opi"/>
+  <xacro:fixed_component component="nvme"/>
+  <xacro:fixed_component component="pixhawk"/>
+  <xacro:fixed_component component="lidar"/>
+  <xacro:fixed_component component="driver_left"/>
+  <xacro:fixed_component component="driver_right"/>
+  <xacro:fixed_component component="matek"/>
+  <xacro:fixed_component component="battery"/>
+  <xacro:fixed_component component="front_sensors"/>
+
+  <!-- Sensor XYZ values are relative to base_link. The RPLIDAR C1 on this
+       assembly has its scan +X facing rearward. Sensor calibration changes TF;
+       the visual enclosures use their own placement. -->
+  <xacro:sensor_frame name="laser_frame" xyz="$(arg laser_xyz)" rpy="$(arg laser_rpy)"/>
+  <xacro:sensor_frame name="camera_link" xyz="$(arg camera_xyz)" rpy="$(arg camera_rpy)"/>
+  <xacro:sensor_frame name="imu_link" xyz="$(arg imu_xyz)" rpy="$(arg imu_rpy)"/>
+  <link name="camera_optical_frame"/>
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/><child link="camera_optical_frame"/>
+    <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+  </joint>
+  <!-- Opt-in camera sensor. The physical camera driver publishes its own calibration. -->
+  <xacro:if value="$(arg gazebo_camera)">
+    <xacro:property name="cam" value="${xacro.load_yaml('../config/camera.yaml')}"/>
+    <xacro:property name="d" value="${cam['distortion']}"/>
+    <gazebo reference="camera_link">
+      <sensor name="robocar_rgb" type="camera">
+        <topic>/robocar/rgb</topic>
+        <frame_id>camera_optical_frame</frame_id>
+        <always_on>true</always_on>
+        <update_rate>${cam['update_rate_hz']}</update_rate>
+        <camera>
+          <horizontal_fov>${cam['horizontal_fov_deg'] * pi / 180}</horizontal_fov>
+          <image>
+            <width>${cam['width']}</width>
+            <height>${cam['height']}</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip><near>0.02</near><far>12</far></clip>
+          <distortion>
+            <k1>${d['k1']}</k1><k2>${d['k2']}</k2><k3>${d['k3']}</k3>
+            <p1>${d['p1']}</p1><p2>${d['p2']}</p2>
+            <center>${d['center'][0]} ${d['center'][1]}</center>
+          </distortion>
+        </camera>
+      </sensor>
+    </gazebo>
+  </xacro:if>
+</robot>

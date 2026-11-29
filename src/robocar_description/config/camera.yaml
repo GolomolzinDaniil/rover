@@ -1,0 +1,16 @@
+{
+  "profile": "provisional_wide_angle",
+  "horizontal_fov_deg": 115.0,
+  "width": 896,
+  "height": 672,
+  "update_rate_hz": 15,
+  "simulation_pitch_rad": 0.20,
+  "distortion": {
+    "k1": -0.08,
+    "k2": 0.012,
+    "k3": 0.0,
+    "p1": 0.0,
+    "p2": 0.0,
+    "center": [0.5, 0.5]
+  }
+}

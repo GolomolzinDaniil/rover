@@ -1,0 +1,1600 @@
+{
+  "method": "FreeCAD BRep (mm) → rigid assembly → Blender MCP (m) → Z-up Collada",
+  "freecad_version": [
+    "1",
+    "1",
+    "4"
+  ],
+  "blender_version": "5.2.2 LTS",
+  "tessellation_tolerance_mm": 0.18,
+  "track_approved_mm": 193.8,
+  "parts": {
+    "camera": {
+      "file": "CameraAR0_220.STEP",
+      "sha256": "af2e0cde1aaf3e203cc7c51c71406e4a63de0e58196c7d194e8e249341d6fea7",
+      "bounds_mm": {
+        "min": [
+          -19.0,
+          -24.7,
+          -19.0
+        ],
+        "max": [
+          19.000000000000004,
+          10.4,
+          19.0
+        ],
+        "size": [
+          38.0,
+          35.1,
+          38.0
+        ],
+        "center": [
+          0.0,
+          -7.15,
+          0.0
+        ]
+      }
+    },
+    "battery": {
+      "file": "Jedia 12V.STEP",
+      "sha256": "7206d8b0fbb292b93c09d2e2e56f85076e7e326946006e99474100dfb9bf0413",
+      "bounds_mm": {
+        "min": [
+          -22.363921219607168,
+          -1e-07,
+          -26.859483441275657
+        ],
+        "max": [
+          22.363921219607168,
+          83.80000009999999,
+          26.7500001
+        ],
+        "size": [
+          44.727842439214335,
+          83.80000019999999,
+          53.60948354127566
+        ],
+        "center": [
+          0.0,
+          41.9,
+          -0.05474167
+        ]
+      }
+    },
+    "lidar": {
+      "file": "Lidar.STEP",
+      "sha256": "5f8983df87b2cb9cc10b184f8239313c80c184a43fd5420fa2eb810019b37300",
+      "bounds_mm": {
+        "min": [
+          -27.850000000000005,
+          -32.849999999999994,
+          0.0
+        ],
+        "max": [
+          27.849999999999998,
+          27.85,
+          41.400000000000006
+        ],
+        "size": [
+          55.7,
+          60.699999999999996,
+          41.400000000000006
+        ],
+        "center": [
+          -0.0,
+          -2.5,
+          20.7
+        ]
+      }
+    },
+    "opi_board": {
+      "file": "Orange Pi.STEP",
+      "sha256": "1f77130e4c905e538e6e200024c527bec8e1ac83cda9e18b48c653f954e220f8",
+      "bounds_mm": {
+        "min": [
+          -31.000000000000007,
+          -3.3,
+          -52.0
+        ],
+        "max": [
+          33.800000000000004,
+          17.2,
+          50.70000000000004
+        ],
+        "size": [
+          64.80000000000001,
+          20.5,
+          102.70000000000005
+        ],
+        "center": [
+          1.4,
+          6.95,
+          -0.65
+        ]
+      }
+    },
+    "pixhawk_board": {
+      "file": "PixHawk 2.4.8.STEP",
+      "sha256": "f04d184911c8f265e163bbb7b99c613428156fb67010d5feb7744f283a003592",
+      "bounds_mm": {
+        "min": [
+          -20.260000000000005,
+          -44.10000000000001,
+          -7.514999999999991
+        ],
+        "max": [
+          22.286016300661984,
+          35.099999999999994,
+          6.7
+        ],
+        "size": [
+          42.54601630066199,
+          79.2,
+          14.214999999999991
+        ],
+        "center": [
+          1.01300815,
+          -4.5,
+          -0.4075
+        ]
+      }
+    },
+    "matek": {
+      "file": "PowerHub.STEP",
+      "sha256": "0126dde0e9a30c0ec83b010542a1717cb4b0f0763fe79eb37fa6ff9a81a45097",
+      "bounds_mm": {
+        "min": [
+          -18.249999999999996,
+          0.0,
+          -18.249999999999996
+        ],
+        "max": [
+          18.250000000000007,
+          4.0,
+          18.250000000000004
+        ],
+        "size": [
+          36.5,
+          4.0,
+          36.5
+        ],
+        "center": [
+          0.0,
+          2.0,
+          0.0
+        ]
+      }
+    },
+    "pixhawk_top": {
+      "file": "Верхняя скорлупа pixhawk.STEP",
+      "sha256": "5c8290c975462a0383c31956b8455cb5dad6699d1b2cb0233a171c048161dfb6",
+      "bounds_mm": {
+        "min": [
+          -26.000000000000018,
+          -45.10000000000001,
+          -1.20000000000001
+        ],
+        "max": [
+          26.000000000000004,
+          36.999999999999986,
+          6.200000000000001
+        ],
+        "size": [
+          52.00000000000002,
+          82.1,
+          7.400000000000011
+        ],
+        "center": [
+          -0.0,
+          -4.05,
+          2.5
+        ]
+      }
+    },
+    "pixhawk_bottom": {
+      "file": "Нижняя скорлупа pixhawk.STEP",
+      "sha256": "cdf90c94eaea2d4aaf6735e984dc2cbfd69dc125dc589a8e103ecad2da13c1bf",
+      "bounds_mm": {
+        "min": [
+          -26.000000100000022,
+          -45.100000000000016,
+          -10.800000100000002
+        ],
+        "max": [
+          26.00000010000001,
+          36.999999999999986,
+          0.0
+        ],
+        "size": [
+          52.00000020000003,
+          82.1,
+          10.800000100000002
+        ],
+        "center": [
+          -0.0,
+          -4.05,
+          -5.40000005
+        ]
+      }
+    },
+    "screw_m3": {
+      "file": "Винт М3Х10.STEP",
+      "sha256": "3055baf1651a1f6948c30466bc204fcfeb1a266b6ffa75789a5152b7c784e52a",
+      "bounds_mm": {
+        "min": [
+          -2.71,
+          -10.0,
+          -2.7100000000000004
+        ],
+        "max": [
+          2.71,
+          2.9000000999999997,
+          2.7100000000000004
+        ],
+        "size": [
+          5.42,
+          12.9000001,
+          5.420000000000001
+        ],
+        "center": [
+          0.0,
+          -3.54999995,
+          0.0
+        ]
+      }
+    },
+    "driver": {
+      "file": "Драйвер.STEP",
+      "sha256": "6f528fcc694eb0853bd3e20073296843744def0b6c0505618863727513a02df6",
+      "bounds_mm": {
+        "min": [
+          -24.850000000000005,
+          -24.850000000000005,
+          -23.0
+        ],
+        "max": [
+          24.849999999999998,
+          24.850000000000005,
+          19.419999999999998
+        ],
+        "size": [
+          49.7,
+          49.70000000000001,
+          42.42
+        ],
+        "center": [
+          -0.0,
+          0.0,
+          -1.79
+        ]
+      }
+    },
+    "push_button": {
+      "file": "Кнопка.STEP",
+      "sha256": "9a22a17eaa6b378e134afee1433b5a35552dbee25160d5ddc62c42fb03f86faa",
+      "bounds_mm": {
+        "min": [
+          -5.1499999999999995,
+          -5.150000000000001,
+          0.0
+        ],
+        "max": [
+          5.150000000000004,
+          5.150000000000001,
+          26.799999999999997
+        ],
+        "size": [
+          10.300000000000004,
+          10.300000000000002,
+          26.799999999999997
+        ],
+        "center": [
+          0.0,
+          0.0,
+          13.4
+        ]
+      }
+    },
+    "wheel_left": {
+      "file": "Колесо-85-Л.STEP",
+      "sha256": "41089213b64147115bbb7fd79c48d6e932ff7acd1db92bac14199e004a1fca8a",
+      "bounds_mm": {
+        "min": [
+          85.89999990000005,
+          -104.6053371566588,
+          151.3031222396436
+        ],
+        "max": [
+          107.90000010000007,
+          -19.60533695665884,
+          236.3031224396436
+        ],
+        "size": [
+          22.000000200000017,
+          85.00000019999996,
+          85.00000019999999
+        ],
+        "center": [
+          96.9,
+          -62.10533706,
+          193.80312234
+        ]
+      }
+    },
+    "wheel_right": {
+      "file": "Колесо-85.STEP",
+      "sha256": "ac90db5213e83cfe8aea67f0e74efe1256795f045e030186a608351cfb251da1",
+      "bounds_mm": {
+        "min": [
+          -107.90000010000007,
+          -104.6053371566588,
+          151.3031222396436
+        ],
+        "max": [
+          -85.89999990000005,
+          -19.60533695665884,
+          236.3031224396436
+        ],
+        "size": [
+          22.000000200000017,
+          85.00000019999996,
+          85.00000019999999
+        ],
+        "center": [
+          -96.9,
+          -62.10533706,
+          193.80312234
+        ]
+      }
+    },
+    "insert": {
+      "file": "Латунная закладная.STEP",
+      "sha256": "29652d8e65657bca8ca1e44da21df08286524c14d30ae3619dde05c58f6c8903",
+      "bounds_mm": {
+        "min": [
+          -2.500002320853433,
+          0.0,
+          -2.3898814509784714
+        ],
+        "max": [
+          2.500002320853434,
+          5.980000100000014,
+          2.389881450978477
+        ],
+        "size": [
+          5.000004641706867,
+          5.980000100000014,
+          4.779762901956948
+        ],
+        "center": [
+          0.0,
+          2.99000005,
+          0.0
+        ]
+      }
+    },
+    "rail_left": {
+      "file": "Луч-Л.STEP",
+      "sha256": "c98f5dd863d95155742ee761a1935e93dec6bbf1edd9d2e73fc83f1f4e831382",
+      "bounds_mm": {
+        "min": [
+          25.29999999999999,
+          -71.7171343878855,
+          75.57032602822973
+        ],
+        "max": [
+          81.00000000000003,
+          -11.199995458362903,
+          178.75138756030438
+        ],
+        "size": [
+          55.70000000000004,
+          60.51713892952259,
+          103.18106153207465
+        ],
+        "center": [
+          53.15,
+          -41.45856492,
+          127.16085679
+        ]
+      }
+    },
+    "rail_right": {
+      "file": "Луч.STEP",
+      "sha256": "22ad2e34e43221a9716abec8723594910fa1e05734c32945221f31c254b2f6c1",
+      "bounds_mm": {
+        "min": [
+          -81.00000000000003,
+          -71.7171343878855,
+          75.57032602822973
+        ],
+        "max": [
+          -25.29999999999999,
+          -11.199995458362903,
+          178.75138756030438
+        ],
+        "size": [
+          55.70000000000004,
+          60.51713892952259,
+          103.18106153207465
+        ],
+        "center": [
+          -53.15,
+          -41.45856492,
+          127.16085679
+        ]
+      }
+    },
+    "motor": {
+      "file": "Мотор.STEP",
+      "sha256": "e098364234ac95e66e4a05c8017cc4a4dc48b842eb958362366f1af2ac62f456",
+      "bounds_mm": {
+        "min": [
+          -18.450000000000003,
+          -18.450000000000003,
+          -20.900000000000002
+        ],
+        "max": [
+          18.450000000000003,
+          18.450000000000003,
+          56.0
+        ],
+        "size": [
+          36.900000000000006,
+          36.900000000000006,
+          76.9
+        ],
+        "center": [
+          0.0,
+          0.0,
+          17.55
+        ]
+      }
+    },
+    "omni": {
+      "file": "Омни-сборка.STEP",
+      "sha256": "eb5b8737e44c67cadfaf79accb19db1540dcd8a648cd770c9fd8145f44ae3d35",
+      "bounds_mm": {
+        "min": [
+          -42.500000100000015,
+          -42.50000000000001,
+          -23.2500001
+        ],
+        "max": [
+          42.500000100000015,
+          42.500000100000015,
+          23.2500001
+        ],
+        "size": [
+          85.00000020000003,
+          85.00000010000002,
+          46.5000002
+        ],
+        "center": [
+          0.0,
+          5e-08,
+          0.0
+        ]
+      }
+    },
+    "front_back": {
+      "file": "Прицельный модуль-зад.STEP",
+      "sha256": "4b9784375e384e71828dff123313adaa8f919d8f585e3df0b8a7bd47516ff4b9",
+      "bounds_mm": {
+        "min": [
+          -20.999999999999993,
+          -9.400000000000023,
+          -24.750000000000014
+        ],
+        "max": [
+          32.34000000000001,
+          15.530000000000085,
+          24.750000000000007
+        ],
+        "size": [
+          53.34,
+          24.930000000000106,
+          49.50000000000002
+        ],
+        "center": [
+          5.67,
+          3.065,
+          -0.0
+        ]
+      }
+    },
+    "front_front": {
+      "file": "Прицельный модуль-перед.STEP",
+      "sha256": "5c7b4580307deac3e04f370f0eae5811d997fb2824939cb3a91c25553db2bd8a",
+      "bounds_mm": {
+        "min": [
+          -23.999999999999996,
+          -22.699999999999967,
+          -24.750000000000014
+        ],
+        "max": [
+          35.34,
+          13.030000100000056,
+          24.750000000000014
+        ],
+        "size": [
+          59.34,
+          35.73000010000003,
+          49.50000000000003
+        ],
+        "center": [
+          5.67,
+          -4.83499995,
+          0.0
+        ]
+      }
+    },
+    "motor_cup_left": {
+      "file": "Стакан Мотора-Л.STEP",
+      "sha256": "76ce38b93278852c10cef111c887348732299edce82f5a59bd669dd95807c42d",
+      "bounds_mm": {
+        "min": [
+          -82.20000000000002,
+          -75.80533705665881,
+          -215.50312233964365
+        ],
+        "max": [
+          -24.099999899999993,
+          -32.40533705665881,
+          -165.49220433591273
+        ],
+        "size": [
+          58.100000100000024,
+          43.400000000000006,
+          50.01091800373092
+        ],
+        "center": [
+          -53.14999995,
+          -54.10533706,
+          -190.49766334
+        ]
+      }
+    },
+    "motor_cup_right": {
+      "file": "Стакан Мотора.STEP",
+      "sha256": "2e40da90f2ba066ef780951df435dde511f707fece5918635caccc2331cfd2da",
+      "bounds_mm": {
+        "min": [
+          -82.20000000000002,
+          -75.80533705665881,
+          165.49220433591273
+        ],
+        "max": [
+          -24.099999899999993,
+          -32.40533705665881,
+          215.50312233964365
+        ],
+        "size": [
+          58.100000100000024,
+          43.400000000000006,
+          50.01091800373092
+        ],
+        "center": [
+          -53.14999995,
+          -54.10533706,
+          190.49766334
+        ]
+      }
+    },
+    "schmitt": {
+      "file": "Триггер Шмитта.STEP",
+      "sha256": "5302b6335c262c47718a632cd1f5adf186a96b9cc4b9caa8eb7ddfc24534f590",
+      "bounds_mm": {
+        "min": [
+          -3.9100000000000645,
+          -5.3500000000000005,
+          -9.65
+        ],
+        "max": [
+          3.9100000000000037,
+          1.65,
+          9.65
+        ],
+        "size": [
+          7.820000000000068,
+          7.0,
+          19.3
+        ],
+        "center": [
+          -0.0,
+          -1.85,
+          0.0
+        ]
+      }
+    },
+    "ultrasonic": {
+      "file": "Ультрасоник.STEP",
+      "sha256": "e3670a4a13df3aadce71d464fb34e2e96466c870017c9fa84b60508ae077272e",
+      "bounds_mm": {
+        "min": [
+          -22.750000000000007,
+          -10.170000000000007,
+          -5.7602199572227635
+        ],
+        "max": [
+          22.749999999999993,
+          15.874431133268892,
+          13.299999999999999
+        ],
+        "size": [
+          45.5,
+          26.0444311332689,
+          19.060219957222763
+        ],
+        "center": [
+          -0.0,
+          2.85221557,
+          3.76989002
+        ]
+      }
+    },
+    "switch": {
+      "file": "выключатель.STEP",
+      "sha256": "bc5e1b489c529928338e211bb4f5818ad2c8a4a4e8c8d4420425934103a7539b",
+      "bounds_mm": {
+        "min": [
+          -8.100000000000005,
+          -11.6,
+          -5.150000000000001
+        ],
+        "max": [
+          8.100000000000003,
+          6.0,
+          5.150000000000001
+        ],
+        "size": [
+          16.20000000000001,
+          17.6,
+          10.300000000000002
+        ],
+        "center": [
+          -0.0,
+          -2.8,
+          0.0
+        ]
+      }
+    },
+    "safety_button": {
+      "file": "кнопка PixHawk.STEP",
+      "sha256": "00021afbd9ec313bb983541a6e4de0c5d5011b42fb51b1c7e5fc074b1c5f07f7",
+      "bounds_mm": {
+        "min": [
+          -4.849999999999999,
+          -23.099999999999998,
+          -4.7000001
+        ],
+        "max": [
+          4.8500000000000005,
+          3.0,
+          4.7000001
+        ],
+        "size": [
+          9.7,
+          26.099999999999998,
+          9.4000002
+        ],
+        "center": [
+          0.0,
+          -10.05,
+          0.0
+        ]
+      }
+    },
+    "wheel_adapter": {
+      "file": "переходник под колесо.STEP",
+      "sha256": "42c7666b67ba435630edd4ea1944686a607e2cf2f66b4105593afb2e07efa059",
+      "bounds_mm": {
+        "min": [
+          -6.928203330275514,
+          -6.00000010000001,
+          -1e-07
+        ],
+        "max": [
+          6.9282033302755135,
+          6.000000100000007,
+          18.100000100000003
+        ],
+        "size": [
+          13.856406660551027,
+          12.000000200000017,
+          18.100000200000004
+        ],
+        "center": [
+          -0.0,
+          -0.0,
+          9.05
+        ]
+      }
+    },
+    "buzzer": {
+      "file": "пищалка PixHawk.STEP",
+      "sha256": "41da50cb6421020feb2a497e826853c4725e0eb3cc56904583a6df59c858820b",
+      "bounds_mm": {
+        "min": [
+          -20.050000100000005,
+          -0.40000000000000036,
+          -14.600000099999999
+        ],
+        "max": [
+          20.050000000000004,
+          6.400000000000001,
+          14.600000099999999
+        ],
+        "size": [
+          40.10000010000001,
+          6.800000000000002,
+          29.200000199999998
+        ],
+        "center": [
+          -5e-08,
+          3.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "instances": [
+    {
+      "name": "wheel_left",
+      "part": "wheel_left",
+      "component": "wheel_left",
+      "rotation": [
+        [
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "translation_m": [
+        -0.19380312234,
+        0.0,
+        0.10460533706
+      ],
+      "material": "ivory",
+      "placement_evidence": "shared_STEP_coordinates",
+      "note": "Owner accepted CAD track 193.8 mm"
+    },
+    {
+      "name": "rail_left",
+      "part": "rail_left",
+      "component": "chassis",
+      "rotation": [
+        [
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "translation_m": [
+        -0.19380312234,
+        0.0,
+        0.10460533706
+      ],
+      "material": "ivory",
+      "placement_evidence": "shared_STEP_coordinates",
+      "note": ""
+    },
+    {
+      "name": "motor_cup_left",
+      "part": "motor_cup_left",
+      "component": "chassis",
+      "rotation": [
+        [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "translation_m": [
+        -0.19380312234,
+        0.0,
+        0.10460533706
+      ],
+      "material": "ivory",
+      "placement_evidence": "mounting_feature_alignment",
+      "note": "Left source cup rotated 180 degrees about CAD Y; body bore axis aligned with rail"
+    },
+    {
+      "name": "motor_left",
+      "part": "motor",
+      "component": "motor_left",
+      "rotation": [
+        [
+          -0.8660254037844386,
+          -0.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        [
+          0.5,
+          -0.8660254037844386,
+          0.0
+        ]
+      ],
+      "translation_m": [
+        0.0,
+        0.0771,
+        0.0505
+      ],
+      "material": "motor",
+      "placement_evidence": "bore_and_shaft_alignment",
+      "note": "Axial insertion depth inferred; motor identity/electrical ratings remain owner-reported"
+    },
+    {
+      "name": "adapter_left",
+      "part": "wheel_adapter",
+      "component": "wheel_left",
+      "rotation": [
+        [
+          0,
+          -1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ],
+        [
+          1,
+          0,
+          0
+        ]
+      ],
+      "translation_m": [
+        0,
+        0.1049,
+        0.0425
+      ],
+      "material": "metal",
+      "placement_evidence": "wheel_shoulder_and_motor_socket_alignment",
+      "note": "Wheel shoulder at |Y|104.9 mm; 6 mm shaft socket faces motor. 11.2 mm shaft engagement, 0.9 mm end clearance at inferred motor depth. Rigidly attached to wheel."
+    },
+    {
+      "name": "driver_left",
+      "part": "driver",
+      "component": "driver_left",
+      "rotation": [
+        [
+          0.0,
+          0.9396926207859084,
+          -0.3420201433256687
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          -0.3420201433256687,
+          -0.9396926207859084
+        ]
+      ],
+      "translation_m": [
+        -0.046113425863909284,
+        0.05315,
+        0.06831616685701743
+      ],
+      "material": "driver",
+      "placement_evidence": "matching_STEP_mounting_holes_and_heatsink_slot",
+      "note": "PCB upper face meets rail lower sloped plane; four 40×40 mm mounting holes align. Heatsink passes through rail slot with 0.5 mm side clearance. Right PCB rotated 180 degrees in its plane. Verify CAD revision against hardware."
+    },
+    {
+      "name": "wheel_right",
+      "part": "wheel_right",
+      "component": "wheel_right",
+      "rotation": [
+        [
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "translation_m": [
+        -0.19380312234,
+        0.0,
+        0.10460533706
+      ],
+      "material": "ivory",
+      "placement_evidence": "shared_STEP_coordinates",
+      "note": "Owner accepted CAD track 193.8 mm"
+    },
+    {
+      "name": "rail_right",
+      "part": "rail_right",
+      "component": "chassis",
+      "rotation": [
+        [
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "translation_m": [
+        -0.19380312234,
+        0.0,
+        0.10460533706
+      ],
+      "material": "ivory",
+      "placement_evidence": "shared_STEP_coordinates",
+      "note": ""
+    },
+    {
+      "name": "motor_cup_right",
+      "part": "motor_cup_right",
+      "component": "chassis",
+      "rotation": [
+        [
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "translation_m": [
+        -0.19380312234,
+        0.0,
+        0.10460533706
+      ],
+      "material": "ivory",
+      "placement_evidence": "mounting_feature_alignment",
+      "note": "Left source cup rotated 180 degrees about CAD Y; body bore axis aligned with rail"
+    },
+    {
+      "name": "motor_right",
+      "part": "motor",
+      "component": "motor_right",
+      "rotation": [
+        [
+          0.8660254037844386,
+          0.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          0.5,
+          -0.8660254037844386,
+          0.0
+        ]
+      ],
+      "translation_m": [
+        0.0,
+        -0.0771,
+        0.0505
+      ],
+      "material": "motor",
+      "placement_evidence": "bore_and_shaft_alignment",
+      "note": "Axial insertion depth inferred; motor identity/electrical ratings remain owner-reported"
+    },
+    {
+      "name": "adapter_right",
+      "part": "wheel_adapter",
+      "component": "wheel_right",
+      "rotation": [
+        [
+          0,
+          -1,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          -1,
+          0,
+          0
+        ]
+      ],
+      "translation_m": [
+        0,
+        -0.1049,
+        0.0425
+      ],
+      "material": "metal",
+      "placement_evidence": "wheel_shoulder_and_motor_socket_alignment",
+      "note": "Wheel shoulder at |Y|104.9 mm; 6 mm shaft socket faces motor. 11.2 mm shaft engagement, 0.9 mm end clearance at inferred motor depth. Rigidly attached to wheel."
+    },
+    {
+      "name": "driver_right",
+      "part": "driver",
+      "component": "driver_right",
+      "rotation": [
+        [
+          0,
+          -0.9396926207859084,
+          -0.3420201433256687
+        ],
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          0,
+          0.3420201433256687,
+          -0.9396926207859084
+        ]
+      ],
+      "translation_m": [
+        -0.046113425863909284,
+        -0.05315,
+        0.06831616685701743
+      ],
+      "material": "driver",
+      "placement_evidence": "matching_STEP_mounting_holes_and_heatsink_slot",
+      "note": "PCB upper face meets rail lower sloped plane; four 40×40 mm mounting holes align. Heatsink passes through rail slot with 0.5 mm side clearance. Right PCB rotated 180 degrees in its plane. Verify CAD revision against hardware."
+    },
+    {
+      "name": "pixhawk_board",
+      "part": "pixhawk_board",
+      "component": "pixhawk",
+      "rotation": [
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translation_m": [
+        -0.033,
+        0,
+        0.09
+      ],
+      "material": "pixhawk",
+      "placement_evidence": "shared_local_STEP_coordinates",
+      "note": "Three original Pixhawk parts share their local coordinate system; placement on robot estimated"
+    },
+    {
+      "name": "pixhawk_top",
+      "part": "pixhawk_top",
+      "component": "pixhawk",
+      "rotation": [
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translation_m": [
+        -0.033,
+        0,
+        0.09
+      ],
+      "material": "black",
+      "placement_evidence": "shared_local_STEP_coordinates",
+      "note": "Three original Pixhawk parts share their local coordinate system; placement on robot estimated"
+    },
+    {
+      "name": "pixhawk_bottom",
+      "part": "pixhawk_bottom",
+      "component": "pixhawk",
+      "rotation": [
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translation_m": [
+        -0.033,
+        0,
+        0.09
+      ],
+      "material": "black",
+      "placement_evidence": "shared_local_STEP_coordinates",
+      "note": "Three original Pixhawk parts share their local coordinate system; placement on robot estimated"
+    },
+    {
+      "name": "OrangePi board",
+      "part": "opi_board",
+      "component": "opi",
+      "rotation": [
+        [
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "translation_m": [
+        -0.142,
+        0.053,
+        0.092
+      ],
+      "material": "opi",
+      "placement_evidence": "photo_placement",
+      "note": "Shell absent from originals; estimated around exact PCB and port positions"
+    },
+    {
+      "name": "lidar",
+      "part": "lidar",
+      "component": "lidar",
+      "rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translation_m": [
+        -0.13,
+        0,
+        0.1286
+      ],
+      "material": "lidar",
+      "placement_evidence": "photo_and_owner_height",
+      "note": "41.4 mm CAD height; base placed to keep approximately 170 mm top"
+    },
+    {
+      "name": "battery",
+      "part": "battery",
+      "component": "battery",
+      "rotation": [
+        [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translation_m": [
+        -0.12,
+        -0.061,
+        0.09
+      ],
+      "material": "black",
+      "placement_evidence": "photo_placement",
+      "note": "Jedia STEP exterior used provisionally; older revision possible; cell capacity unconfirmed"
+    },
+    {
+      "name": "omni",
+      "part": "omni",
+      "component": "caster",
+      "rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "translation_m": [
+        -0.168,
+        0,
+        0.0425
+      ],
+      "material": "omni",
+      "placement_evidence": "photo_and_ground_contact",
+      "note": "85 mm CAD wheel; rear axle X and fork placement inferred"
+    },
+    {
+      "name": "front_front",
+      "part": "front_front",
+      "component": "front_sensors",
+      "rotation": [
+        [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translation_m": [
+        0.0403,
+        -0.00567,
+        0.103
+      ],
+      "material": "red",
+      "placement_evidence": "matching_STEP_features",
+      "note": "Camera optical cylinder fits central cutout in the front case; pose of whole mount estimated"
+    },
+    {
+      "name": "front_back",
+      "part": "front_back",
+      "component": "front_sensors",
+      "rotation": [
+        [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translation_m": [
+        0.0403,
+        -0.00567,
+        0.103
+      ],
+      "material": "red",
+      "placement_evidence": "matching_STEP_features",
+      "note": "Camera optical cylinder fits central cutout in the front case; pose of whole mount estimated"
+    },
+    {
+      "name": "camera",
+      "part": "camera",
+      "component": "front_sensors",
+      "rotation": [
+        [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translation_m": [
+        0.0403,
+        -0.00567,
+        0.103
+      ],
+      "material": "camera",
+      "placement_evidence": "matching_STEP_features",
+      "note": "Camera optical cylinder fits central cutout in the front case; pose of whole mount estimated"
+    },
+    {
+      "name": "ultrasonic",
+      "part": "ultrasonic",
+      "component": "front_sensors",
+      "rotation": [
+        [
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "translation_m": [
+        0.0527,
+        0.0145,
+        0.103
+      ],
+      "material": "ultrasonic",
+      "placement_evidence": "matching_STEP_features",
+      "note": "Transducer centres match the case holes 27 mm apart"
+    },
+    {
+      "name": "matek",
+      "part": "matek",
+      "component": "matek",
+      "rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "translation_m": [
+        -0.025,
+        0,
+        0.056
+      ],
+      "material": "black",
+      "placement_evidence": "photo_placement",
+      "note": "Exact local board outline; position under Pixhawk estimated"
+    },
+    {
+      "name": "rear_rocker",
+      "part": "switch",
+      "component": "chassis",
+      "rotation": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ],
+        [
+          0,
+          1,
+          0
+        ]
+      ],
+      "translation_m": [
+        -0.166,
+        0.052,
+        0.1241
+      ],
+      "material": "black",
+      "placement_evidence": "photo_placement",
+      "note": "Owner 2026-10-03: O=ARM, I=DISARM; AUX1 reported, continuity not verified. Actuator faces up; approximate mounting."
+    },
+    {
+      "name": "front_rocker",
+      "part": "switch",
+      "component": "chassis",
+      "rotation": [
+        [
+          0.9396926207859084,
+          0.3420201433256687,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ],
+        [
+          -0.3420201433256687,
+          0.9396926207859084,
+          0
+        ]
+      ],
+      "translation_m": [
+        -0.08454,
+        -0.055,
+        0.08643
+      ],
+      "material": "black",
+      "placement_evidence": "photo_placement",
+      "note": "Owner 2026-10-03: overall robot power switch. Approximate mounting, actual power circuit unverified. Flange matched to rail top plane; height revised from exact BRep section."
+    },
+    {
+      "name": "rear_pushbutton",
+      "part": "push_button",
+      "component": "chassis",
+      "rotation": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          -1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ]
+      ],
+      "translation_m": [
+        -0.166,
+        -0.052,
+        0.1366
+      ],
+      "material": "safety",
+      "placement_evidence": "photo_placement",
+      "note": "STEP body is a dimensional proxy. Owner confirms transparent plastic button: blinking when motors disabled, steady when enabled. Likely safety-output permission, actual connector unverified."
+    }
+  ],
+  "photo_geometry": [
+    "OrangePi shell",
+    "battery holder",
+    "rear fork",
+    "lidar platform",
+    "camera support arms",
+    "encoder PCBs",
+    "NVMe form factor",
+    "cables and generic fastening",
+    "Clear motor-permission button cap and LED",
+    "Switch legends and casing details",
+    "Omni grey rollers and green end bearings",
+    "Plastic spacer between Pixhawk and Matek",
+    "OrangePi visible top port mouths; source board geometry simplified"
+  ],
+  "unplaced_reference_parts": {
+    "screw_m3": "Not confirmed installed, or represented by simplified fasteners; kept in source catalogue.",
+    "insert": "Not confirmed installed, or represented by simplified fasteners; kept in source catalogue.",
+    "schmitt": "Not confirmed installed, or represented by simplified fasteners; kept in source catalogue.",
+    "safety_button": "Not confirmed installed, or represented by simplified fasteners; kept in source catalogue.",
+    "buzzer": "Not confirmed installed, or represented by simplified fasteners; kept in source catalogue."
+  },
+  "control_functions": {
+    "front_rocker": "overall robot power",
+    "rear_rocker": "O=ARM; I=DISARM",
+    "rear_pushbutton": "motor permission: blinking disabled; steady enabled; likely Safety switch, wiring unverified"
+  },
+  "sensor_origins_m": {
+    "laser_frame": [
+      -0.13,
+      0,
+      0.156
+    ],
+    "camera_link": [
+      0.065,
+      -0.00567,
+      0.103
+    ],
+    "imu_link": [
+      -0.033,
+      0,
+      0.09
+    ]
+  },
+  "sensor_note": "Laser Z is the owner's approximate floor-to-window-centre measurement. Camera uses the front lens plane. IMU uses an approximate enclosure origin.",
+  "placement_note": "Partial reconstruction: STEP geometry is exact to tessellation tolerance; global sensor/electronics poses remain estimates.",
+  "cad_rights": "User-provided CAD; no separate redistribution license supplied. See CAD_NOTICE.md."
+}

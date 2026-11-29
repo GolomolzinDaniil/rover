@@ -1,0 +1,14 @@
+# Measured envelope (m), relative to the centre of the drive axle.
+# X: 66 mm forward, 213 mm rearward. Y: 110.25 mm on either side.
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      robot_base_frame: base_footprint
+      footprint: "[[-0.213, -0.11025], [0.066, -0.11025], [0.066, 0.11025], [-0.213, 0.11025]]"
+      footprint_padding: 0.01
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      robot_base_frame: base_footprint
+      footprint: "[[-0.213, -0.11025], [0.066, -0.11025], [0.066, 0.11025], [-0.213, 0.11025]]"
+      footprint_padding: 0.01
