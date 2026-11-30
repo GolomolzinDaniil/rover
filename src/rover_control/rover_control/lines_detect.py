@@ -6,7 +6,7 @@ import numpy as np
 import rclpy
 from cv_bridge import CvBridge, CvBridgeError
 from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Image
 from std_msgs.msg import Bool, Float32
 
@@ -67,6 +67,12 @@ class LinesDetector(Node):
         self.declare_parameter(
             "bottom", 80.0
         )
+        self.declare_parameter(
+            "error_window_frames", 11
+        )
+        self.declare_parameter(
+            "error_smoothing_alpha", 0.35
+        )
         # верхние/нижние пороги желтых/белых полос (от светлого желтого до темного желтого)
         self.hsv_defaults = {
             "yellow_hsv_min": (15,  70,  70),
@@ -93,6 +99,17 @@ class LinesDetector(Node):
         self.bottom = float(
             self.get_parameter("bottom").value
         )
+        self.error_window_frames = int(
+            self.get_parameter("error_window_frames").value
+        )
+        self.error_smoothing_alpha = float(
+            self.get_parameter("error_smoothing_alpha").value
+        )
+        self.error_window_frames = max(3, self.error_window_frames)
+        if self.error_window_frames % 2 == 0:
+            self.error_window_frames += 1
+        self.error_history = [0.0] * self.error_window_frames
+        self.smoothed_error = 0.0
 
         self.bridge = CvBridge()
 
@@ -101,7 +118,7 @@ class LinesDetector(Node):
             Image,
             self.image_in,
             self.image_callback,
-            qos_profile_sensor_data
+            QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
         )
         # публикацаия обработанного изображения
         self.image_out_pub = self.create_publisher(
@@ -113,7 +130,7 @@ class LinesDetector(Node):
         self.err_pub = self.create_publisher(
             Float32,
             self.err,
-            10
+            1
         )
 
         self.last_frame    = None
@@ -209,16 +226,41 @@ class LinesDetector(Node):
         # The target is the rover's forward axis in the image; sample the
         # detected lane centre on this horizontal row.
         center_crop_y = h // 3
-        target_x = w // 2
+        camera_axis = np.float32(
+            [
+                [[frame_crop_w / 2.0, 0.0]],
+                [[frame_crop_w / 2.0, frame_crop_h - 1.0]],
+            ]
+        )
+        top_axis = cv2.perspectiveTransform(camera_axis, H).reshape(-1, 2)
+        axis_height = top_axis[1, 1] - top_axis[0, 1]
+        if abs(axis_height) > 1e-6:
+            target_x = top_axis[0, 0] + (
+                (center_crop_y - top_axis[0, 1])
+                * (top_axis[1, 0] - top_axis[0, 0])
+                / axis_height
+            )
+        else:
+            target_x = w / 2.0
+        target_x = float(np.clip(target_x, 0.0, w - 1.0))
         cv2.line(
-            res, (target_x, 0), (target_x, h - 1), (255, 0, 255), 1
+            res,
+            (int(round(target_x)), 0),
+            (int(round(target_x)), h - 1),
+            (255, 0, 255),
+            1,
         )
         cv2.line(
             res, (0, center_crop_y), (w - 1, center_crop_y), (255, 255, 0), 1
         )
 
-        yellow_x = np.flatnonzero(yellow_mask[center_crop_y, :] > 0)
-        white_x = np.flatnonzero(white_mask[center_crop_y, :] > 0)
+        left_limit = int(0.4 * w)
+        right_limit = int(0.6 * w)
+        yellow_x = np.flatnonzero(yellow_mask[center_crop_y, :left_limit] > 0)
+        white_x = (
+            np.flatnonzero(white_mask[center_crop_y, right_limit:] > 0)
+            + right_limit
+        )
 
         if yellow_x.size and white_x.size:
             left_bound = int(yellow_x.max())
@@ -244,7 +286,14 @@ class LinesDetector(Node):
                 )
 
                 error = (lane_center_x - target_x) / (w / 2.0)
-                self.err_pub.publish(Float32(data=float(error)))
+                self.error_history.append(error)
+                self.error_history.pop(0)
+                median_error = float(np.median(self.error_history))
+                self.smoothed_error = (
+                    (1.0 - self.error_smoothing_alpha) * self.smoothed_error
+                    + self.error_smoothing_alpha * median_error
+                )
+                self.err_pub.publish(Float32(data=float(self.smoothed_error)))
 
         stamp = ros_frame.header.stamp
         self.latest_filename = f"frames/frame_{stamp.sec}_{stamp.nanosec:09d}.png"

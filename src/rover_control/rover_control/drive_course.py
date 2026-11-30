@@ -10,7 +10,7 @@ from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Image
 from std_msgs.msg import Float32
 
@@ -38,11 +38,14 @@ class DriveCourse(Node):
         )
         # линейная скорость
         self.declare_parameter(
-            "linear", 0.05
+            "linear", 0.06
         )
         # угловая скорость
         self.declare_parameter(
             "angular", 0.0
+        )
+        self.declare_parameter(
+            "deadband", 0.01
         )
 
         self.err_in = str(
@@ -57,20 +60,23 @@ class DriveCourse(Node):
         self.angular = float(
             self.get_parameter("angular").value
         )
+        self.deadband = float(
+            self.get_parameter("deadband").value
+        )
 
         # NOTE:
-        self.kp = 0.5
+        self.kp = 0.8
 
         self.err_in_pub = self.create_subscription(
             Float32,
             self.err_in,
             self.err_in_callback,
-            10 # FIXME: временная заглушка
+            QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
         )
         self.commands_pub = self.create_publisher(
             Twist,
             self.commands,
-            10 # FIXME: заглушка
+            1
         )
 
 
@@ -80,7 +86,10 @@ class DriveCourse(Node):
     ):
         twist = Twist()
         twist.linear.x = self.linear
-        twist.angular.z = max(-0.8, min(0.8, -self.kp * curr_err.data))
+        if abs(curr_err.data) > self.deadband:
+            twist.angular.z = max(-0.4, min(0.4, -self.kp * curr_err.data))
+        else:
+            twist.angular.z = 0.0
         #twist.angular.z = -self.kp * curr_err.data
 
         self.commands_pub.publish(

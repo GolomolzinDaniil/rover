@@ -20,6 +20,6 @@ camera_rpy: "0.0 0.20 0.0"
 camera_width: 640
 camera_height: 480
 camera_hfov_rad: 2.007128639793479
-camera_fps: 15
+camera_fps: 30
 
 imu_xyz: "-0.033 0.0 0.0475"
