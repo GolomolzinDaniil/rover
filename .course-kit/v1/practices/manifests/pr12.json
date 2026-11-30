@@ -1,0 +1,16 @@
+{
+  "id": "PR12",
+  "required_paths": [
+    "labs/pr12/run.sh",
+    "evidence/pr12/training.json",
+    "evidence/pr12/evaluation.json",
+    "evidence/pr12/hub-card.md",
+    "evidence/pr12/interpretation.md",
+    "evidence/pr12/publication.json"
+  ],
+  "required_claims": [
+    "public_tests_passed",
+    "multiple_seeds",
+    "model_published"
+  ]
+}

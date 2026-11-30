@@ -1,0 +1,42 @@
+{
+  "model": "RF-DETR Nano COCO",
+  "weights_sha256": "d8d6b9ee57d4d0ed2b1f305163624712a0532cb7bce0c747317984fc5457440d",
+  "rfdetr_version": "1.12.0",
+  "image_size": [
+    640,
+    480
+  ],
+  "threshold": 0.5,
+  "inference_s": 0.0954,
+  "detections": [],
+  "roundtrip_s": 0.0984,
+  "camera_header": {
+    "sec": 2,
+    "nanosec": 971000000,
+    "frame_id": "camera_optical_frame"
+  },
+  "processed_camera_headers": [
+    {
+      "sec": 0,
+      "nanosec": 924000000,
+      "frame_id": "camera_optical_frame"
+    },
+    {
+      "sec": 1,
+      "nanosec": 981000000,
+      "frame_id": "camera_optical_frame"
+    },
+    {
+      "sec": 2,
+      "nanosec": 971000000,
+      "frame_id": "camera_optical_frame"
+    }
+  ],
+  "metric_pose_available": false,
+  "source": "actual_ros_gazebo_camera",
+  "published_topics": {
+    "detections": "/perception/detections_2d",
+    "image": "/perception/rfdetr/image"
+  },
+  "captured_frame": 3
+}

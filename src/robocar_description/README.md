@@ -88,16 +88,14 @@ map → odom → base_footprint → base_link
 
 ## Камера для Gazebo
 
-Симуляционное расширение включается аргументом `gazebo_camera:=true`. Исходный профиль
-в [config/camera.yaml](config/camera.yaml) задаёт горизонтальный FOV **115°**, кадр
-896 × 672, 15 Гц и модель Brown–Conrady с предварительными коэффициентами
-`k1=-0.08`, `k2=0.012`, `k3=p1=p2=0`. Оптический кадр — `camera_optical_frame`.
-Параметры предварительные. На роботе драйвер камеры
-публикует `CameraInfo`. Монтажный угол задаётся через
-`camera_rpy`. В примере камера наклонена вниз на 0,20 рад.
+Симуляционные датчики включаются аргументом `gazebo_sensors:=true`. Размеры
+кадра **640 × 480**, FOV **2.0071 рад** и частота **15 Гц** берутся из
+`config/robocar_params.yaml`, откуда также загружаются масса, инерция и положение
+сенсоров. В симуляции публикуются камера, лидар и IMU. На реальном роботе данные
+`CameraInfo` публикует драйвер камеры.
 
 ```bash
-xacro urdf/robocar.urdf.xacro gazebo_camera:=true camera_rpy:="0 0.20 0" \
+xacro urdf/robocar.urdf.xacro gazebo_sensors:=true camera_rpy:="0 0.20 0" \
   -o /tmp/robocar-camera.urdf
 ```
 

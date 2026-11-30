@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "lane-finish-public-v1",
+  "family": "lane_finish",
+  "seed": 101,
+  "dt_s": 0.1,
+  "max_steps": 140,
+  "route_length_m": 8.0,
+  "speed_limit_mps": 1.4,
+  "lane_half_width_m": 0.65,
+  "noise_std_m": 0.018,
+  "events": {"lighting": "day", "friction": 1.0}
+}

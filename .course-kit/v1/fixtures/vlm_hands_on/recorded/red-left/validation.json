@@ -1,0 +1,25 @@
+{
+  "latency_s": 3.091,
+  "usage": {
+    "prompt_tokens": 607,
+    "total_tokens": 857,
+    "completion_tokens": 250,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "image_tokens": 300
+    },
+    "reasoning_tokens": 181,
+    "completion_tokens_details": {
+      "reasoning_tokens": 181
+    }
+  },
+  "reported_model": "Qwen3.8-27B",
+  "status": "valid",
+  "observation": {
+    "traffic_light": "red",
+    "direction_sign": "left",
+    "lane_visible": true,
+    "confidence": 0.95,
+    "evidence": "Справа виден светофор с активным красным сигналом, слева синий знак со стрелкой влево, а дорожные границы обозначены жёлтой и белой линиями."
+  }
+}

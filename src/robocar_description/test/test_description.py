@@ -35,8 +35,9 @@ class DescriptionTests(unittest.TestCase):
             self.robot.get_chain('base_footprint', name)
         moving = {j.name for j in self.robot.joints if j.type != 'fixed'}
         self.assertEqual(moving, {'left_wheel_joint','right_wheel_joint'})
-        self.assertEqual(self.tree.findall('.//inertial'), [])
-        self.assertEqual(self.tree.findall('.//gazebo'), [])
+        self.assertEqual(len(self.tree.findall('.//inertial')), 4)
+        self.assertEqual(self.tree.findall('.//sensor'), [])
+        self.assertEqual(self.tree.findall('.//plugin'), [])
 
     def test_wheel_dimensions_and_positive_forward_rotation(self):
         for side,sign in [('left',1),('right',-1)]:
@@ -77,14 +78,16 @@ class DescriptionTests(unittest.TestCase):
         np.testing.assert_allclose(vec(doc.find("joint[@name='camera_joint']/origin"),'xyz'),[.08,-.01,.07])
         self.assertAlmostEqual(vec(doc.find("joint[@name='imu_joint']/origin"),'rpy')[2],.2)
 
-    def test_optional_gazebo_camera_profile(self):
-        tree = ET.fromstring(expand(gazebo_camera='true', camera_rpy='0 0.20 0'))
+    def test_optional_gazebo_sensor_profile(self):
+        tree = ET.fromstring(expand(gazebo_sensors='true', camera_rpy='0 0.20 0'))
         sensor = tree.find("gazebo[@reference='camera_link']/sensor")
         self.assertEqual(sensor.get('type'), 'camera')
         self.assertEqual(sensor.findtext('frame_id'), 'camera_optical_frame')
-        self.assertAlmostEqual(float(sensor.findtext('camera/horizontal_fov')), math.radians(115))
-        self.assertLess(float(sensor.findtext('camera/distortion/k1')), 0)
-        self.assertEqual(sensor.findtext('camera/distortion/center'), '0.5 0.5')
+        self.assertAlmostEqual(float(sensor.findtext('camera/horizontal_fov')), 2.007128639793479)
+        self.assertEqual(sensor.findtext('camera/image/width'), '640')
+        self.assertEqual(sensor.findtext('camera/image/height'), '480')
+        self.assertIsNotNone(tree.find("gazebo[@reference='laser_frame']/sensor[@type='gpu_lidar']"))
+        self.assertIsNotNone(tree.find("gazebo[@reference='imu_link']/sensor[@type='imu']"))
 
     def test_meshes_are_portable_z_up_and_physically_scaled(self):
         for mesh in self.tree.findall('.//visual/geometry/mesh'):

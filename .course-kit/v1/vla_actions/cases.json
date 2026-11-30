@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "kind": "synthetic-executor-fixture-not-model-output",
+  "units": {"time": "seconds", "speed": "m/s", "steering": "radians"},
+  "limits": {"max_age_s": 0.4, "max_speed_mps": 0.5, "max_steering_rad": 0.3},
+  "chunk": {"observation_time_s": 10.0, "dt_s": 0.1, "actions": [
+    {"speed_mps": 0.2, "steering_rad": 0.0},
+    {"speed_mps": 0.2, "steering_rad": 0.1},
+    {"speed_mps": 0.2, "steering_rad": 0.1},
+    {"speed_mps": 0.0, "steering_rad": 0.0}
+  ]},
+  "cases": [
+    {"id": "nominal", "start_time_s": 10.0, "obstacle_before_step": null, "expected_executed_steps": 4, "expected_reason": "completed"},
+    {"id": "late", "start_time_s": 10.18, "obstacle_before_step": null, "expected_executed_steps": 3, "expected_reason": "stale_observation"},
+    {"id": "obstacle", "start_time_s": 10.0, "obstacle_before_step": 3, "expected_executed_steps": 2, "expected_reason": "obstacle"},
+    {"id": "already_stale", "start_time_s": 10.6, "obstacle_before_step": null, "expected_executed_steps": 0, "expected_reason": "stale_observation"}
+  ]
+}

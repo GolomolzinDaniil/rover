@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "license": "CC-BY-4.0",
+  "examples": [
+    {
+      "image": "red-left.png",
+      "kind": "course_owned_synthetic",
+      "expected": {
+        "traffic_light": "red",
+        "direction_sign": "left",
+        "lane_visible": true
+      },
+      "sha256": "c89d29ad6e9c02043bfaea4438729a11b368a92975352a10653fc47862e7750f"
+    },
+    {
+      "image": "green-right.png",
+      "kind": "course_owned_synthetic",
+      "expected": {
+        "traffic_light": "green",
+        "direction_sign": "right",
+        "lane_visible": true
+      },
+      "sha256": "54249178ae18839691079747b8ba1aed9b602c1da73a34cb53be6fde9b0396d7"
+    },
+    {
+      "image": "occluded.png",
+      "kind": "course_owned_synthetic",
+      "expected": {
+        "traffic_light": "unknown",
+        "direction_sign": "unknown",
+        "lane_visible": true
+      },
+      "sha256": "70c28345c344fcc3c7f27ca9ca68993d5eb8d9c5ceda120fbd97c9f750963dfd"
+    },
+    {
+      "image": "no-signals.png",
+      "kind": "course_owned_synthetic",
+      "expected": {
+        "traffic_light": "none",
+        "direction_sign": "none",
+        "lane_visible": true
+      },
+      "sha256": "446d223af0663dc0607b92443f68385727c36629eaa0ef86469973211c303fd7"
+    },
+    {
+      "image": "gazebo-start.png",
+      "kind": "gazebo_camera_capture",
+      "expected": {
+        "traffic_light": "none",
+        "direction_sign": "none",
+        "lane_visible": true
+      },
+      "sha256": "578208dfc221cf3ff75e2af5962c1f42c4f80652ca7777ec231039c724d23379",
+      "provenance": "robocar on adapted AutoRace 2025, scale 1.6; private core validation 2026-11-08"
+    }
+  ]
+}

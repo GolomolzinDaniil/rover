@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "traffic-direction-public-v1",
+  "family": "traffic_direction",
+  "seed": 202,
+  "dt_s": 0.1,
+  "max_steps": 180,
+  "route_length_m": 8.0,
+  "speed_limit_mps": 1.3,
+  "lane_half_width_m": 0.7,
+  "noise_std_m": 0.015,
+  "events": {
+    "stop_line_x_m": 2.5,
+    "green_step": 38,
+    "turn_x_m": 5.0,
+    "direction_sign": "left",
+    "lighting": "day"
+  }
+}

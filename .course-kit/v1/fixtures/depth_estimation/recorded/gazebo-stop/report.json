@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "kind": "depth_model_inference",
+  "created_utc": "2026-11-09T03:49:31.437939+00:00",
+  "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+  "revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+  "device": "cpu",
+  "threads": 4,
+  "model_parameters": 24785089,
+  "input_name": "camera.png",
+  "source_image_sha256": "b66f39d5b66831a44ae7abc5fca530a07f809875ef5c5277b1bd8ce3d4a2b54d",
+  "input_size": [
+    640,
+    480
+  ],
+  "processor_tensor_shape": [
+    1,
+    3,
+    518,
+    686
+  ],
+  "depth_estimation_type": "relative",
+  "semantics": "relative_inverse_depth; larger means nearer",
+  "unit": null,
+  "metric_validation_performed": false,
+  "inference_s": 0.5005,
+  "timing_includes": "forward and resize; excludes model loading",
+  "raw_min": -0.2295236885547638,
+  "raw_max": 8.091796875,
+  "visualization": "per-image min-max, dark=farther, light=nearer; no meters",
+  "python": "3.12.16",
+  "libraries": {
+    "torch": "2.15.0+cpu",
+    "transformers": "5.22.2",
+    "numpy": "2.5.4",
+    "Pillow": "13.0.0"
+  },
+  "artifacts_sha256": {
+    "input.png": "3e385bd1dc0c35f4703fc62dee986b8ec8439bf5947d62948b18281bf03a52bf",
+    "relative-inverse-depth.npy": "9da27d61da89ccd0a0d5bb01c854490bff555af24f1e8aa07c5e90bf766d53da",
+    "relative-inverse-depth.png": "57f3d7fa40f10a426ecaab2a0c79abaccc3c2615af55f33fc916db3bb1cdb298",
+    "samples.json": "e9ed5014c117e276743a7b3fe70393fbf1d5ac1459433462ae5eb454f3e976bd"
+  }
+}

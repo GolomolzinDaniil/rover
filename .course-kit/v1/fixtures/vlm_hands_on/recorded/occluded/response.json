@@ -1,0 +1,30 @@
+{
+  "object": "chat.completion",
+  "created": 1794119984,
+  "model": "Qwen3.8-27B",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "\n\n{\"traffic_light\":\"unknown\",\"direction_sign\":\"unknown\",\"lane_visible\":true,\"confidence\":0.85,\"evidence\":\"Справа виден светофор с тремя неактивными серыми секциями, слева — пустой квадратный знак без читаемых символов, дорожные границы обозначены желтой и белой линиями.\"}"
+      },
+      "logprobs": null,
+      "finish_reason": "stop",
+      "matched_stop": 248046
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 607,
+    "total_tokens": 925,
+    "completion_tokens": 318,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "image_tokens": 300
+    },
+    "reasoning_tokens": 245,
+    "completion_tokens_details": {
+      "reasoning_tokens": 245
+    }
+  }
+}

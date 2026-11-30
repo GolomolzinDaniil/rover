@@ -26,6 +26,8 @@ setup(
     entry_points={
         'console_scripts': [
             'lines_detector = rover_control.lines_detect:main',
+            'follow_line = rover_control.follow_line:main',
+            'drive_course = rover_control.drive_course:main',
         ],
     },
 )

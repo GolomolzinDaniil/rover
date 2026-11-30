@@ -1,8 +1,8 @@
 #!/bin/bash
 
 source /opt/ros/lyrical/setup.bash
-colcon build \
+colcon build --base-paths src \
     --packages-select robocar_description rover_bringup rover_control \
     --cmake-args -DPython3_EXECUTABLE=/usr/bin/python3
 source install/setup.bash
-ros2 launch rover_bringup rover.launch.py
+exec ros2 launch rover_bringup rover.launch.py

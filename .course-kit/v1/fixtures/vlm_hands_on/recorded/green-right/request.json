@@ -1,0 +1,24 @@
+{
+  "kind": "live_api_run",
+  "created_utc": "2026-11-08T06:39:41.942145+00:00",
+  "image_sha256": "54249178ae18839691079747b8ba1aed9b602c1da73a34cb53be6fde9b0396d7",
+  "prompt_sha256": "b8a12dddd91038a169da741ff51ec2b98f3c28e0a784020a67a9ab03d27990cb",
+  "model_id": "Qwen3.8-27B",
+  "generation_config": {
+    "temperature": 0,
+    "max_tokens": 1024,
+    "provider": "compatible",
+    "thinking": "default",
+    "response_format": "text"
+  },
+  "schema_version": "course-vlm-observation-v1",
+  "schema_sha256": "a32a5571e86c3ca8f44a4ab3571ef13d4e7aa5c9a4a3730eeaf2dd80d2fc9e3e",
+  "api_base": "https://deepcode.ci.nsu.ru/api",
+  "cache_key": "41807bf1806230ce411460c1c8af4f44a8eed17958ac82cf3fbcbbb01f8f8490",
+  "input_name": "green-right.png",
+  "public_redactions": [
+    "service metadata",
+    "response id",
+    "reasoning_content"
+  ]
+}

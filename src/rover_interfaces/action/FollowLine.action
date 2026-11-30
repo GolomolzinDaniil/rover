@@ -1,0 +1,17 @@
+# Goal: follow the visible lane for a target speed and an optional duration.
+# A zero duration means keep following until the client cancels the goal.
+float32 target_speed_mps
+builtin_interfaces/Duration max_duration
+---
+# Result: why this run ended.
+bool success
+string reason
+---
+# Feedback: latest controller state.
+float32 lane_error
+bool lane_detected
+geometry_msgs/Twist command
+
+
+пускай цель (основная) это пересечь финишную черту с другой стороны.
+другая цель (дополнительная) это совпадение начальный координат ровера и конечных (не полное, а попадание в область)

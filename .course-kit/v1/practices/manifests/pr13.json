@@ -1,0 +1,12 @@
+{
+  "id": "PR13",
+  "required_paths": [
+    "tests/test_chunk_executor.py",
+    "evidence/pr13/trace.json",
+    "evidence/pr13/provenance.json"
+  ],
+  "required_claims": [
+    "public_tests_passed",
+    "replay_verified"
+  ]
+}

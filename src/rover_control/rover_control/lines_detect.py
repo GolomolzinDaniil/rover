@@ -11,6 +11,23 @@ from sensor_msgs.msg import Image
 from std_msgs.msg import Bool, Float32
 
 
+''' при 43 and 80-100
+H = np.array([
+    [2.57657657658, 13.9954954955, -583.918918919],
+    [-2.23541534846e-15, 9.71171171171, -432.864864865],
+    [-2.74141330817e-17, 0.0585585585586, 1],
+], dtype=np.float64)
+'''
+
+# 43 - 80
+H = np.array([
+    [3.46846846847, 18.3963963964, -793.621621622],
+    [-2.55476039824e-15, 15.3198198198, -679.216216216],
+    [-2.07803924235e-17, 0.0585585585586, 1],
+], dtype=np.float64)
+
+
+
 '''
 есть кадр дороги, слева одна полоса желтого цвета, справа другая полоса белого цвета.
 
@@ -41,21 +58,25 @@ class LinesDetector(Node):
         )
         # координаты центра по x
         self.declare_parameter(
-            "center", "/lines/center"
+            "err", "/lines/err"
         )
-        self.declare_parameter("top", 70.0)
-        self.declare_parameter("bottom", 84.0)
+        # размрности кропа кадра
+        self.declare_parameter(
+            "top", 43.0
+        )
+        self.declare_parameter(
+            "bottom", 80.0
+        )
         # верхние/нижние пороги желтых/белых полос (от светлого желтого до темного желтого)
         self.hsv_defaults = {
             "yellow_hsv_min": (15,  70,  70),
             "yellow_hsv_max": (40,  255, 255),
-            "white_hsv_min":  (0,   0,   225),
+            "white_hsv_min":  (0,   0,   160),
             "white_hsv_max":  (179, 70,  255)
         }
         for name, default in self.hsv_defaults.items():
             self.declare_parameter(name, default)
-            setattr(self, name, tuple(self.get_parameter(name).value)
-            )
+            setattr(self, name, tuple(self.get_parameter(name).value))
 
         self.image_in = str(
             self.get_parameter("image_in").value
@@ -63,8 +84,8 @@ class LinesDetector(Node):
         self.image_out = str(
             self.get_parameter("image_out").value
         )
-        self.center = str(
-            self.get_parameter("center").value
+        self.err = str(
+            self.get_parameter("err").value
         )
         self.top = float(
             self.get_parameter("top").value
@@ -89,11 +110,36 @@ class LinesDetector(Node):
             10
         )
         # публикация центра дороги относительно полос
-        self.center_pub = self.create_publisher(
+        self.err_pub = self.create_publisher(
             Float32,
-            self.center,
+            self.err,
             10
         )
+
+        self.last_frame    = None
+        self.last_filename = None
+
+        # таймер для сохранения кадров
+        self.timer = self.create_timer(
+            5.0,
+            self.timer_callback
+        )
+
+
+    def timer_callback(self):
+        '''
+        Сохранение кадров поездки робота
+        '''
+        if self.last_frame is None:
+            return
+
+        if cv2.imwrite(self.last_filename, self.last_frame):
+            self.last_frame = None
+            self.last_filename = None
+        else:
+            self.get_logger().error(
+                f"Не удалось сохранить кадр: {self.last_filename}"
+            )
 
 
     def image_callback(
@@ -112,14 +158,43 @@ class LinesDetector(Node):
             self.get_logger().error(f"Не получилось преобразовать кадр с камеры: {error}")
             return
 
-        h, w = frame.shape[:2]
 
-        top = int(self.top / 100 * h)
-        bottom = int(self.bottom / 100 * h)
-        crop = frame[top:bottom, :]
+        frame_h, frame_w = frame.shape[:2]
+
+        crop_top    = int(self.top / 100. * frame_h)
+        crop_bottom = int(self.bottom / 100. * frame_h)
+
+        # кропаем
+        frame_crop = frame[crop_top:crop_bottom, :]
+
+        frame_crop_msg = self.bridge.cv2_to_imgmsg(frame_crop, encoding="bgr8", header=ros_frame.header)
+
+        self.last_frame = frame_crop
+        self.last_filename = f"frames/{ros_frame.header.stamp.sec}_{ros_frame.header.stamp.nanosec:09d}.png"
+
+        frame_crop_h, frame_crop_w = frame_crop.shape[:2]
+
+        res = cv2.warpPerspective(
+            frame_crop,
+            H,
+            (640, 178),
+        )[
+            :int(.5 * frame_crop_h),
+            :
+        ]
+
+
+
+        #self.image_out_pub.publish(
+        #   self.bridge.cv2_to_imgmsg(res, encoding="bgr8", header=ros_frame.header)
+        #)
+
+        # ПОДПРАВИТЬ НИЖЕ
+
+        h, w = res.shape[:2]
 
         # NOTE: имеет ли смысл crop?
-        hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
+        hsv = cv2.cvtColor(res, cv2.COLOR_BGR2HSV)
 
         yellow_mask = cv2.inRange(
             hsv, self.yellow_hsv_min, self.yellow_hsv_max
@@ -127,32 +202,55 @@ class LinesDetector(Node):
         white_mask = cv2.inRange(
             hsv, self.white_hsv_min, self.white_hsv_max
         )
-        yellow_mask[:, int(0.55 * w):] = 0
-        white_mask[:, :int(0.45 * w)] = 0
         mask = cv2.bitwise_or(yellow_mask, white_mask)
 
-        res = np.zeros_like(frame)
-        res[top:bottom, :] = cv2.bitwise_and(crop, crop, mask=mask)
-        
-        self.image_out_pub.publish(
-            self.bridge.cv2_to_imgmsg(res, encoding="bgr8", header=ros_frame.header)
+        res = cv2.bitwise_and(res, res, mask=mask)
+
+        # The target is the rover's forward axis in the image; sample the
+        # detected lane centre on this horizontal row.
+        center_crop_y = h // 3
+        target_x = w // 2
+        cv2.line(
+            res, (target_x, 0), (target_x, h - 1), (255, 0, 255), 1
+        )
+        cv2.line(
+            res, (0, center_crop_y), (w - 1, center_crop_y), (255, 255, 0), 1
         )
 
-        # возьмем строку центра кропа, для вычисления центрального положения
-        center_crop_y = crop.shape[0] // 2 
         yellow_x = np.flatnonzero(yellow_mask[center_crop_y, :] > 0)
-        white_x  = np.flatnonzero(white_mask[center_crop_y, :] > 0)
+        white_x = np.flatnonzero(white_mask[center_crop_y, :] > 0)
 
-        if not yellow_x.size or not white_x.size:
-            return
+        if yellow_x.size and white_x.size:
+            left_bound = int(yellow_x.max())
+            right_bound = int(white_x.min())
 
-        yellow_x = yellow_x.max()
-        white_x  = white_x.min()
-        if yellow_x >= white_x:
-            return
+            if left_bound < right_bound:
+                lane_center_x = (left_bound + right_bound) / 2.0
+                cv2.line(
+                    res,
+                    (int(lane_center_x), 0),
+                    (int(lane_center_x), h - 1),
+                    (0, 255, 0),
+                    1,
+                )
+                cv2.circle(res, (left_bound, center_crop_y), 3, (0, 255, 255), -1)
+                cv2.circle(res, (right_bound, center_crop_y), 3, (255, 255, 255), -1)
+                cv2.circle(
+                    res,
+                    (int(lane_center_x), center_crop_y),
+                    3,
+                    (0, 255, 0),
+                    -1,
+                )
 
-        self.center_pub.publish(
-            Float32(data=(yellow_x + white_x) / 2)
+                error = (lane_center_x - target_x) / (w / 2.0)
+                self.err_pub.publish(Float32(data=float(error)))
+
+        stamp = ros_frame.header.stamp
+        self.latest_filename = f"frames/frame_{stamp.sec}_{stamp.nanosec:09d}.png"
+        self.latest_frame = res.copy()
+        self.image_out_pub.publish(
+            self.bridge.cv2_to_imgmsg(res, encoding="bgr8", header=ros_frame.header)
         )
 
 

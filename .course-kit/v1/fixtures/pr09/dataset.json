@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "dataset_id": "pr09-synthetic-v1",
+  "license": "Apache-2.0",
+  "calibration": "calibration.json",
+  "detector": "baseline-detector.json",
+  "split_contract": "split-contract.json",
+  "samples": [
+    {"id":"sample-01","capture_id":"capture-a","image":"images/sample-01.ppm","depth":"depth/constant-1m.pgm","annotation":"annotations/sample-01.json"},
+    {"id":"sample-02","capture_id":"capture-b","image":"images/sample-02.ppm","depth":"depth/constant-1m.pgm","annotation":"annotations/sample-02.json"},
+    {"id":"sample-03","capture_id":"capture-a","image":"images/sample-03.ppm","depth":"depth/constant-1m.pgm","annotation":"annotations/sample-03.json"},
+    {"id":"sample-04","capture_id":"capture-b","image":"images/sample-04.ppm","depth":"depth/constant-1m.pgm","annotation":"annotations/sample-04.json"},
+    {"id":"sample-05","capture_id":"capture-c","image":"images/sample-05.ppm","depth":"depth/constant-1m.pgm","annotation":"annotations/sample-05.json"},
+    {"id":"sample-06","capture_id":"capture-d","image":"images/sample-06.ppm","depth":"depth/constant-1m.pgm","annotation":"annotations/sample-06.json"}
+  ]
+}

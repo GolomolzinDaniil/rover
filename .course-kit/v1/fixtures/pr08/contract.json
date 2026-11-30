@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "world": {
+    "path": "worlds/mcity-minimal.sdf",
+    "name": "mcity_minimal",
+    "route": {
+      "start": [0.0, 0.0, 0.0],
+      "finish": [8.0, 0.0, 0.0],
+      "clear_half_width_m": 0.8
+    },
+    "occupied_models": [
+      {"name": "corridor_north_wall", "pose": [4.0, 2.0, 0.5, 0.0, 0.0, 0.0], "size": [12.0, 0.5, 1.0]},
+      {"name": "corridor_south_wall", "pose": [4.0, -2.0, 0.5, 0.0, 0.0, 0.0], "size": [12.0, 0.5, 1.0]},
+      {"name": "corridor_west_wall", "pose": [-2.0, 0.0, 0.5, 0.0, 0.0, 0.0], "size": [0.5, 4.5, 1.0]},
+      {"name": "corridor_east_wall", "pose": [10.0, 0.0, 0.5, 0.0, 0.0, 0.0], "size": [0.5, 4.5, 1.0]},
+      {"name": "localization_landmark_north_a", "pose": [1.0, 1.5, 0.4, 0.0, 0.0, 0.0], "size": [0.5, 0.5, 0.8]},
+      {"name": "localization_landmark_south_a", "pose": [3.5, -1.5, 0.4, 0.0, 0.0, 0.0], "size": [0.5, 0.5, 0.8]},
+      {"name": "localization_landmark_north_b", "pose": [6.5, 1.375, 0.4, 0.0, 0.0, 0.0], "size": [0.5, 0.75, 0.8]},
+      {"name": "localization_landmark_south_b", "pose": [8.25, -1.375, 0.4, 0.0, 0.0, 0.0], "size": [0.5, 0.75, 0.8]}
+    ]
+  },
+  "map": {
+    "yaml_path": "fixtures/pr08/map.yaml",
+    "image_path": "fixtures/pr08/map.pgm",
+    "resolution_m": 0.25,
+    "origin": [-2.5, -3.0, 0.0],
+    "width_cells": 52,
+    "height_cells": 24,
+    "occupied_value": 0,
+    "free_value": 254,
+    "unknown_value": 127
+  },
+  "localization": {
+    "params_path": "fixtures/pr08/amcl.yaml",
+    "result_schema_path": "fixtures/pr08/localization-result-v1.schema.json",
+    "initial_pose": [0.0, 0.0, 0.0],
+    "warmup_s": 10.0,
+    "minimum_evaluation_s": 20.0,
+    "tf_query_rate_hz": 10.0,
+    "minimum_tf_availability": 0.95,
+    "maximum_median_xy_covariance_m2": 0.25
+  },
+  "recording": {
+    "minimum_duration_s": 30.0,
+    "required_topics": [
+      {"name": "/vehicle/scan", "type": "sensor_msgs/msg/LaserScan", "frame_id": "lidar_link"},
+      {"name": "/vehicle/odom", "type": "nav_msgs/msg/Odometry", "frame_id": "odom", "child_frame_id": "base_link"},
+      {"name": "/tf", "type": "tf2_msgs/msg/TFMessage"},
+      {"name": "/tf_static", "type": "tf2_msgs/msg/TFMessage"},
+      {"name": "/clock", "type": "rosgraph_msgs/msg/Clock"}
+    ]
+  },
+  "frame_owners": [
+    {"parent": "map", "child": "odom", "owner": "amcl", "topic": "/tf", "kind": "dynamic"},
+    {"parent": "odom", "child": "base_link", "owner": "odometry_tf_publisher", "topic": "/tf", "kind": "dynamic"},
+    {"parent": "base_link", "child": "lidar_link", "owner": "robot_state_publisher", "topic": "/tf_static", "kind": "static"}
+  ]
+}

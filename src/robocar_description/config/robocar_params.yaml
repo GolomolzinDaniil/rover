@@ -1,0 +1,25 @@
+# Physical dimensions and sensor extrinsics of the differential robocar (metres, radians).
+wheel_radius: 0.0425
+wheel_width: 0.022
+wheel_separation: 0.1938
+rear_caster_x: -0.168
+
+chassis_mass_kg: 1.5
+com_xyz: "-0.070 0.0 0.037"
+chassis_inertia: [0.006, 0.012, 0.016]
+drive_wheel_mass_kg: 0.08
+drive_wheel_inertia: [0.00004, 0.00004, 0.00007]
+rear_support_mass_kg: 0.03
+rear_support_inertia: [0.00002, 0.00002, 0.00002]
+
+laser_xyz: "-0.130 0.0 0.1135"
+laser_rpy: "0.0 0.0 3.141592653589793"
+
+camera_xyz: "0.065 -0.00567 0.0605"
+camera_rpy: "0.0 0.20 0.0"
+camera_width: 640
+camera_height: 480
+camera_hfov_rad: 2.007128639793479
+camera_fps: 15
+
+imu_xyz: "-0.033 0.0 0.0475"
