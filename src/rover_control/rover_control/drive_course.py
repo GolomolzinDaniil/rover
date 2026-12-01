@@ -38,7 +38,7 @@ class DriveCourse(Node):
         )
         # линейная скорость
         self.declare_parameter(
-            "linear", 0.06
+            "linear", 0.1
         )
         # угловая скорость
         self.declare_parameter(

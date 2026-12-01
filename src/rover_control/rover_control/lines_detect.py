@@ -99,17 +99,18 @@ class LinesDetector(Node):
         self.bottom = float(
             self.get_parameter("bottom").value
         )
-        self.error_window_frames = int(
-            self.get_parameter("error_window_frames").value
-        )
-        self.error_smoothing_alpha = float(
-            self.get_parameter("error_smoothing_alpha").value
-        )
-        self.error_window_frames = max(3, self.error_window_frames)
-        if self.error_window_frames % 2 == 0:
-            self.error_window_frames += 1
-        self.error_history = [0.0] * self.error_window_frames
-        self.smoothed_error = 0.0
+        # self.error_window_frames = int(
+        #     self.get_parameter("error_window_frames").value
+        # )
+        # self.error_smoothing_alpha = float(
+        #     self.get_parameter("error_smoothing_alpha").value
+        # )
+        # self.error_window_frames = max(3, self.error_window_frames)
+        # if self.error_window_frames % 2 == 0:
+        #     self.error_window_frames += 1
+
+        # self.error_history = [0.0] * self.error_window_frames
+        # self.smoothed_error = 0.0
 
         self.bridge = CvBridge()
 
@@ -133,30 +134,6 @@ class LinesDetector(Node):
             1
         )
 
-        self.last_frame    = None
-        self.last_filename = None
-
-        # таймер для сохранения кадров
-        self.timer = self.create_timer(
-            5.0,
-            self.timer_callback
-        )
-
-
-    def timer_callback(self):
-        '''
-        Сохранение кадров поездки робота
-        '''
-        if self.last_frame is None:
-            return
-
-        if cv2.imwrite(self.last_filename, self.last_frame):
-            self.last_frame = None
-            self.last_filename = None
-        else:
-            self.get_logger().error(
-                f"Не удалось сохранить кадр: {self.last_filename}"
-            )
 
 
     def image_callback(
@@ -181,16 +158,14 @@ class LinesDetector(Node):
         crop_top    = int(self.top / 100. * frame_h)
         crop_bottom = int(self.bottom / 100. * frame_h)
 
-        # кропаем
+        # кропаем оригинальный кадр, чтобы брать только дорогу
         frame_crop = frame[crop_top:crop_bottom, :]
 
         frame_crop_msg = self.bridge.cv2_to_imgmsg(frame_crop, encoding="bgr8", header=ros_frame.header)
 
-        self.last_frame = frame_crop
-        self.last_filename = f"frames/{ros_frame.header.stamp.sec}_{ros_frame.header.stamp.nanosec:09d}.png"
-
         frame_crop_h, frame_crop_w = frame_crop.shape[:2]
 
+        # преобразуем и кропаем второй раз, чтобы убрать черные области снизу
         res = cv2.warpPerspective(
             frame_crop,
             H,
@@ -201,16 +176,8 @@ class LinesDetector(Node):
         ]
 
 
-
-        #self.image_out_pub.publish(
-        #   self.bridge.cv2_to_imgmsg(res, encoding="bgr8", header=ros_frame.header)
-        #)
-
-        # ПОДПРАВИТЬ НИЖЕ
-
         h, w = res.shape[:2]
 
-        # NOTE: имеет ли смысл crop?
         hsv = cv2.cvtColor(res, cv2.COLOR_BGR2HSV)
 
         yellow_mask = cv2.inRange(
@@ -219,13 +186,125 @@ class LinesDetector(Node):
         white_mask = cv2.inRange(
             hsv, self.white_hsv_min, self.white_hsv_max
         )
-        mask = cv2.bitwise_or(yellow_mask, white_mask)
 
+        # делаем общую маску всех объектов
+        mask = cv2.bitwise_or(yellow_mask, white_mask)
+        # накладываем на общий кадр с объектами
         res = cv2.bitwise_and(res, res, mask=mask)
 
-        # The target is the rover's forward axis in the image; sample the
-        # detected lane centre on this horizontal row.
-        center_crop_y = h // 3
+
+        # NOTE: центр кадра
+        target_x = w // 2
+        target_y = h // 2
+
+        # центр кадра по осям
+        cv2.line(
+            res,
+            (target_x, 0),
+            (target_x, h-1),
+            (127, 0, 255),
+            1
+        )
+        cv2.line(
+            res,
+            (0, target_y),
+            (w-1, target_y),
+            (127, 0, 255),
+            1
+        )
+
+
+        yellow_left, yellow_right = 10, 30
+        yl, yr = int(yellow_left / 100. * w), int(yellow_right / 100. * w)
+
+        # но учитываем края. нужно кропнуть по бокам преобразованного
+        yellow_x = np.flatnonzero(
+            yellow_mask[
+                target_y,
+                yl:yr # FIXME: временное решение кропа, подобрать
+            ]
+        )
+        # NOTE: лучше процентаж от другого края
+        white_left, white_right = 70, 90
+        wl, wr = int(white_left / 100. * w), int(white_right / 100. * w)
+
+        white_x = np.flatnonzero(
+            white_mask[
+                target_y,
+                wl:wr # FIXME: временное решение кропа, подобрать
+            ]
+        )
+
+        # линии ограничивающие кропы поиска полос
+        cv2.line(
+            res,
+            (yl, 0),
+            (yl, h-1),
+            (255, 0, 255),
+            1,
+        )
+        cv2.line(
+            res,
+            (yr, 0),
+            (yr, h-1),
+            (255, 0, 255),
+            1,
+        )
+        cv2.line(
+            res,
+            (wl, 0),
+            (wl, h-1),
+            (255, 0, 255),
+            1,
+        )
+        cv2.line(
+            res,
+            (wr, 0),
+            (wr, h-1),
+            (255, 0, 255),
+            1,
+        )
+
+        if yellow_x.size and white_x.size:
+
+            # рисуем круги в координатах, которые участвуют в расчетах
+            yellow_x_max = int(yellow_x.max()) + yl
+            white_x_min = int(white_x.min()) + wl
+
+            cv2.circle(res, (yellow_x_max, target_y), 3, (0, 255, 255), -1)
+            cv2.circle(res, (white_x_min, target_y), 3, (255, 255, 255), -1)
+
+            # круг вычисленного текущего центра ровера
+            center_x = (yellow_x_max + white_x_min) // 2
+
+            cv2.circle(res, (center_x, target_y), 3, (255, 0, 255), -1)
+
+            cv2.line(res, (center_x, 0), (center_x, h-1), (255, 0, 255), 1)
+
+
+            # NOTE: другое вычисление ошибки???
+
+            # вычисление ошибки (отклонение от центра)
+            err = (center_x - target_x) / (w / 2.0)
+
+            # NOTE: ограничение на максимальную ошибку???
+
+
+            self.err_pub.publish(
+                Float32(data=err)
+            )
+
+
+
+
+
+
+
+
+
+        return
+
+        center_crop_y = h // 2
         camera_axis = np.float32(
             [
                 [[frame_crop_w / 2.0, 0.0]],
@@ -256,7 +335,7 @@ class LinesDetector(Node):
 
         left_limit = int(0.4 * w)
         right_limit = int(0.6 * w)
-        yellow_x = np.flatnonzero(yellow_mask[center_crop_y, :left_limit] > 0)
+        yellow_x = np.flatnonzero(yellow_mask[center_crop_y, int(0.2*w):int(.3 * w)] > 0)
         white_x = (
             np.flatnonzero(white_mask[center_crop_y, right_limit:] > 0)
             + right_limit
@@ -295,9 +374,7 @@ class LinesDetector(Node):
                 )
                 self.err_pub.publish(Float32(data=float(self.smoothed_error)))
 
-        stamp = ros_frame.header.stamp
-        self.latest_filename = f"frames/frame_{stamp.sec}_{stamp.nanosec:09d}.png"
-        self.latest_frame = res.copy()
+
         self.image_out_pub.publish(
             self.bridge.cv2_to_imgmsg(res, encoding="bgr8", header=ros_frame.header)
         )
