@@ -120,16 +120,6 @@ def generate_launch_description():
     )
 
     # CLI equivalent:
-    # ros2 run rover_control lines_detector --ros-args -p use_sim_time:=true
-    lines_detector = Node(
-        package="rover_control",
-        executable="lines_detector",
-        name="lines_detector",
-        output="screen",
-        parameters=[{"use_sim_time": True}],
-    )
-
-    # CLI equivalent:
     # ros2 run rover_control drive_course --ros-args -p use_sim_time:=true
     drive_course = Node(
         package="rover_control",
@@ -164,7 +154,6 @@ def generate_launch_description():
             robot_state_publisher,
             bridge,
             rviz,
-            lines_detector,
             drive_course,
             TimerAction(period=3.0, actions=[spawn_robot]),
         ]
