@@ -71,7 +71,7 @@ class DriveCourse(Node):
 
 
         # NOTE:
-        self.kp = 3.5
+        self.kp = 4.3
 
         self.err_in_pub = self.create_subscription(
             Float32,

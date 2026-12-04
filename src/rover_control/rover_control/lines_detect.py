@@ -201,7 +201,7 @@ class LinesDetector(Node):
 
         # NOTE: центр кадра
         target_x = (w - 1) / 2.
-        target_y = h // 2
+        target_y = int(2 * h / 3)
 
         # центр кадра по осям
         cv2.line(
