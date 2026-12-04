@@ -135,6 +135,11 @@ class LinesDetector(Node):
         )
 
 
+        self.pixel = 0.003125
+
+        self.shift = 0
+
+
 
     def image_callback(
         self,
@@ -189,19 +194,20 @@ class LinesDetector(Node):
 
         # делаем общую маску всех объектов
         mask = cv2.bitwise_or(yellow_mask, white_mask)
+
         # накладываем на общий кадр с объектами
         res = cv2.bitwise_and(res, res, mask=mask)
 
 
         # NOTE: центр кадра
-        target_x = w // 2
+        target_x = (w - 1) / 2.
         target_y = h // 2
 
         # центр кадра по осям
         cv2.line(
             res,
-            (target_x, 0),
-            (target_x, h-1),
+            (int(target_x), 0),
+            (int(target_x), h-1),
             (127, 0, 255),
             1
         )
@@ -221,7 +227,7 @@ class LinesDetector(Node):
         yellow_x = np.flatnonzero(
             yellow_mask[
                 target_y,
-                yl:yr # FIXME: временное решение кропа, подобрать
+                #yl:yr # FIXME: временное решение кропа, подобрать
             ]
         )
         # NOTE: лучше процентаж от другого края
@@ -231,7 +237,7 @@ class LinesDetector(Node):
         white_x = np.flatnonzero(
             white_mask[
                 target_y,
-                wl:wr # FIXME: временное решение кропа, подобрать
+                #wl:wr # FIXME: временное решение кропа, подобрать
             ]
         )
 
@@ -268,33 +274,51 @@ class LinesDetector(Node):
         if yellow_x.size and white_x.size:
 
             # рисуем круги в координатах, которые участвуют в расчетах
-            yellow_x_max = int(yellow_x.max()) + yl
-            white_x_min = int(white_x.min()) + wl
+            #yellow_x_max = int(yellow_x.max()) + yl
+            yellow_x_max = int(yellow_x.max())
 
-            cv2.circle(res, (yellow_x_max, target_y), 3, (0, 255, 255), -1)
-            cv2.circle(res, (white_x_min, target_y), 3, (255, 255, 255), -1)
-
-            # круг вычисленного текущего центра ровера
-            center_x = (yellow_x_max + white_x_min) // 2
-
-            cv2.circle(res, (center_x, target_y), 3, (255, 0, 255), -1)
-
-            cv2.line(res, (center_x, 0), (center_x, h-1), (255, 0, 255), 1)
+            #white_x_min  = int(white_x.min()) + wl
+            white_x_min  = int(white_x.min())
 
 
-            # NOTE: другое вычисление ошибки???
+            if 240 <= (white_x_min - yellow_x_max) <= 400:
 
-            # вычисление ошибки (отклонение от центра)
-            err = (center_x - target_x) / (w / 2.0)
+                cv2.circle(res, (yellow_x_max, target_y), 3, (0, 255, 255), -1)
+                cv2.circle(res, (white_x_min, target_y), 3, (255, 255, 255), -1)
 
-            # NOTE: ограничение на максимальную ошибку???
+                # круг вычисленного текущего центра ровера
+                center_x = (yellow_x_max + white_x_min) / 2
+
+                cv2.circle(res, (int(center_x), target_y), 3, (255, 0, 255), -1)
+
+                cv2.line(res, (int(center_x), 0), (int(center_x), h-1), (255, 0, 255), 1)
+
+                # NOTE: другое вычисление ошибки???
+
+                # вычисление ошибки (отклонение от центра)
+                
 
 
-            self.err_pub.publish(
-                Float32(data=err)
-            )
+                err = (center_x - self.shift - target_x) / (w / 2.0)
+
+                self.err_pub.publish(
+                    Float32(
+                        data= err if abs(err) >= self.pixel * 9 else 0.
+                    )
+                )
+
+            # else:
+
+                
+                    
+
+                # NOTE: ограничение на максимальную ошибку???
 
 
+
+        self.image_out_pub.publish(
+            self.bridge.cv2_to_imgmsg(res, encoding="bgr8", header=ros_frame.header)
+        )
 
 
 

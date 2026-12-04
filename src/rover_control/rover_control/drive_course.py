@@ -54,9 +54,14 @@ class DriveCourse(Node):
         self.commands = str(
             self.get_parameter("commands").value
         )
+
+
+        # self.speed = 2.
         self.linear = float(
             self.get_parameter("linear").value
         )
+
+
         self.angular = float(
             self.get_parameter("angular").value
         )
@@ -64,8 +69,9 @@ class DriveCourse(Node):
             self.get_parameter("deadband").value
         )
 
+
         # NOTE:
-        self.kp = 0.8
+        self.kp = 3.5
 
         self.err_in_pub = self.create_subscription(
             Float32,
@@ -86,15 +92,28 @@ class DriveCourse(Node):
     ):
         twist = Twist()
         twist.linear.x = self.linear
+        
         if abs(curr_err.data) > self.deadband:
-            twist.angular.z = max(-0.4, min(0.4, -self.kp * curr_err.data))
+            # twist.angular.z = max(-0.4, min(0.4, -self.kp * curr_err.data))
+            twist.angular.z = -self.kp * curr_err.data
+            # twist.linear.x = self
+
         else:
             twist.angular.z = 0.0
         #twist.angular.z = -self.kp * curr_err.data
+        
+
+        # if curr_err.data:
+        #     twist.linear.x = 0.
+        #     twist.angular.z = 0.0
 
         self.commands_pub.publish(
             twist
         )
+        return
+        twist.angular.z = curr_err.data
+
+
 
 
 def main(args=None):
