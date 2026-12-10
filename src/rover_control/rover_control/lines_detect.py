@@ -169,10 +169,6 @@ class LinesDetector(Node):
             )
         except CvBridgeError as error:
             self.get_logger().error(f"Не получилось преобразовать кадр с камеры: {error}")
-            lane_errors = LaneErrors()
-            lane_errors.header = ros_frame.header
-            lane_errors.frame_valid = False
-            self.err_pub.publish(lane_errors)
             return
 
 
@@ -219,8 +215,8 @@ class LinesDetector(Node):
 
         # NOTE: центр кадра
         target_x = (w - 1) / 2.
-        scan_line_start = 0
-        scan_line_end = min(h - 1, int(0.5 * h))
+        scan_line_start = int(0.3 * h)
+        scan_line_end = min(h - 1, int(0.7 * h))
         target_y = (scan_line_start + scan_line_end) // 2
 
         if self.scan_lines == 1:
@@ -296,13 +292,14 @@ class LinesDetector(Node):
                 1
             )
 
-        lane_errors_msg = LaneErrors()
-        lane_errors_msg.header = ros_frame.header
-        lane_errors_msg.errors = lane_errors
-        lane_errors_msg.scan_y_norm = scan_y_norm
-        lane_errors_msg.valid = lane_valid
-        lane_errors_msg.frame_valid = frame_valid
-        self.err_pub.publish(lane_errors_msg)
+        if frame_valid:
+            lane_errors_msg = LaneErrors()
+            lane_errors_msg.header = ros_frame.header
+            lane_errors_msg.errors = lane_errors
+            lane_errors_msg.scan_y_norm = scan_y_norm
+            lane_errors_msg.valid = lane_valid
+            lane_errors_msg.frame_valid = True
+            self.err_pub.publish(lane_errors_msg)
 
 
 

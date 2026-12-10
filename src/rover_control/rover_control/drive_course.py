@@ -3,6 +3,7 @@
 import math
 import threading
 import time
+from statistics import median
 
 import rclpy
 from geometry_msgs.msg import Twist
@@ -71,8 +72,7 @@ class DriveCourse(Node):
 
         # NOTE:
         #self.kp = 4.3
-        self.kp = 4.3
-        self.kp_weights = (0.7, 2.0)  # минимальный и максимальный множители к kp
+        self.kp = 5.
 
         self.err_in_pub = self.create_subscription(
             LaneErrors,
@@ -92,37 +92,22 @@ class DriveCourse(Node):
         curr_err: LaneErrors
     ):
         twist = Twist()
-        if (
+        if not curr_err.frame_valid or (
             len(curr_err.errors) == 0
             or len(curr_err.errors) != len(curr_err.scan_y_norm)
             or len(curr_err.errors) != len(curr_err.valid)
         ):
             return
 
-        weighted_error = 0.0
-        weight_sum = 0.0
-
-        for error, scan_y, is_valid in zip(
-            curr_err.errors,
-            curr_err.scan_y_norm,
-            curr_err.valid,
-        ):
-            if not is_valid or not math.isfinite(error) or not math.isfinite(scan_y):
-                continue
-
-            # scan_y: 0 — верхняя линия, 1 — линия ближе к центру кадра.
-            position = max(0.0, min(1.0, scan_y))
-            weight = math.exp(
-                math.log(self.kp_weights[0])
-                + position * math.log(self.kp_weights[1] / self.kp_weights[0])
-            )
-            weighted_error += error * weight
-            weight_sum += weight
-
-        if weight_sum == 0.0:
+        valid_errors = [
+            error
+            for error, is_valid in zip(curr_err.errors, curr_err.valid)
+            if is_valid and math.isfinite(error)
+        ]
+        if not valid_errors:
             return
 
-        error = weighted_error / weight_sum
+        error = median(valid_errors)
         twist.linear.x = self.linear
 
         if abs(error) > self.deadband:
