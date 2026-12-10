@@ -126,7 +126,19 @@ def generate_launch_description():
         executable="lines_detector",
         name="lines_detector",
         output="screen",
-        parameters=[{"use_sim_time": True}],
+        parameters=[
+            {
+                "use_sim_time": True,
+                "scan_lines": ParameterValue(
+                    LaunchConfiguration("scan_lines"),
+                    value_type=int,
+                ),
+                "min_valid_percent": ParameterValue(
+                    LaunchConfiguration("min_valid_percent"),
+                    value_type=float,
+                ),
+            }
+        ],
     )
 
     # CLI equivalent:
@@ -147,6 +159,8 @@ def generate_launch_description():
             # is already represented by the base_footprint-to-base_link joint.
             DeclareLaunchArgument("spawn_z", default_value="0.0"),
             DeclareLaunchArgument("spawn_yaw", default_value="0.0"),
+            DeclareLaunchArgument("scan_lines", default_value="7"),
+            DeclareLaunchArgument("min_valid_percent", default_value="30.0"),
             SetEnvironmentVariable(
                 name="GZ_SIM_RESOURCE_PATH",
                 value=[

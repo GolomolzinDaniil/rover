@@ -11,8 +11,7 @@ from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
-from sensor_msgs.msg import Image
-from std_msgs.msg import Float32
+from rover_interfaces.msg import LaneErrors
 
 
 
@@ -71,10 +70,12 @@ class DriveCourse(Node):
 
 
         # NOTE:
+        #self.kp = 4.3
         self.kp = 4.3
+        self.kp_weights = (0.7, 2.0)  # минимальный и максимальный множители к kp
 
         self.err_in_pub = self.create_subscription(
-            Float32,
+            LaneErrors,
             self.err_in,
             self.err_in_callback,
             QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
@@ -88,20 +89,44 @@ class DriveCourse(Node):
 
     def err_in_callback(
         self,
-        curr_err: Float32
+        curr_err: LaneErrors
     ):
         twist = Twist()
-        twist.linear.x = self.linear
-        
-        if abs(curr_err.data) > self.deadband:
-            # twist.angular.z = max(-0.4, min(0.4, -self.kp * curr_err.data))
-            twist.angular.z = -self.kp * curr_err.data
-            # twist.linear.x = self
+        if (
+            len(curr_err.errors) == 0
+            or len(curr_err.errors) != len(curr_err.scan_y_norm)
+            or len(curr_err.errors) != len(curr_err.valid)
+        ):
+            return
 
-        else:
-            twist.angular.z = 0.0
-        #twist.angular.z = -self.kp * curr_err.data
-        
+        weighted_error = 0.0
+        weight_sum = 0.0
+
+        for error, scan_y, is_valid in zip(
+            curr_err.errors,
+            curr_err.scan_y_norm,
+            curr_err.valid,
+        ):
+            if not is_valid or not math.isfinite(error) or not math.isfinite(scan_y):
+                continue
+
+            # scan_y: 0 — верхняя линия, 1 — линия ближе к центру кадра.
+            position = max(0.0, min(1.0, scan_y))
+            weight = math.exp(
+                math.log(self.kp_weights[0])
+                + position * math.log(self.kp_weights[1] / self.kp_weights[0])
+            )
+            weighted_error += error * weight
+            weight_sum += weight
+
+        if weight_sum == 0.0:
+            return
+
+        error = weighted_error / weight_sum
+        twist.linear.x = self.linear
+
+        if abs(error) > self.deadband:
+            twist.angular.z = -self.kp * error
 
         # if curr_err.data:
         #     twist.linear.x = 0.
@@ -111,7 +136,6 @@ class DriveCourse(Node):
             twist
         )
         return
-        twist.angular.z = curr_err.data
 
 
 

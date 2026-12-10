@@ -7,8 +7,8 @@ import rclpy
 from cv_bridge import CvBridge, CvBridgeError
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
+from rover_interfaces.msg import LaneErrors
 from sensor_msgs.msg import Image
-from std_msgs.msg import Bool, Float32
 
 
 ''' при 43 and 80-100
@@ -68,6 +68,12 @@ class LinesDetector(Node):
             "bottom", 80.0
         )
         self.declare_parameter(
+            "scan_lines", 7
+        )
+        self.declare_parameter(
+            "min_valid_percent", 30.0
+        )
+        self.declare_parameter(
             "error_window_frames", 11
         )
         self.declare_parameter(
@@ -75,9 +81,9 @@ class LinesDetector(Node):
         )
         # верхние/нижние пороги желтых/белых полос (от светлого желтого до темного желтого)
         self.hsv_defaults = {
-            "yellow_hsv_min": (15,  70,  70),
+            "yellow_hsv_min": (15, 150,  70),
             "yellow_hsv_max": (40,  255, 255),
-            "white_hsv_min":  (0,   0,   160),
+            "white_hsv_min":  (0,   0,   210),
             "white_hsv_max":  (179, 70,  255)
         }
         for name, default in self.hsv_defaults.items():
@@ -98,6 +104,14 @@ class LinesDetector(Node):
         )
         self.bottom = float(
             self.get_parameter("bottom").value
+        )
+        self.scan_lines = max(
+            1,
+            int(self.get_parameter("scan_lines").value)
+        )
+        self.min_valid_percent = min(
+            100.0,
+            max(0.0, float(self.get_parameter("min_valid_percent").value))
         )
         # self.error_window_frames = int(
         #     self.get_parameter("error_window_frames").value
@@ -129,7 +143,7 @@ class LinesDetector(Node):
         )
         # публикация центра дороги относительно полос
         self.err_pub = self.create_publisher(
-            Float32,
+            LaneErrors,
             self.err,
             1
         )
@@ -155,6 +169,10 @@ class LinesDetector(Node):
             )
         except CvBridgeError as error:
             self.get_logger().error(f"Не получилось преобразовать кадр с камеры: {error}")
+            lane_errors = LaneErrors()
+            lane_errors.header = ros_frame.header
+            lane_errors.frame_valid = False
+            self.err_pub.publish(lane_errors)
             return
 
 
@@ -201,7 +219,20 @@ class LinesDetector(Node):
 
         # NOTE: центр кадра
         target_x = (w - 1) / 2.
-        target_y = int(2 * h / 3)
+        scan_line_start = 0
+        scan_line_end = min(h - 1, int(0.5 * h))
+        target_y = (scan_line_start + scan_line_end) // 2
+
+        if self.scan_lines == 1:
+            scan_ys = np.array([target_y], dtype=int)
+        else:
+            scan_ys = np.unique(
+                np.linspace(
+                    scan_line_start,
+                    scan_line_end,
+                    self.scan_lines
+                ).astype(int)
+            )
 
         # центр кадра по осям
         cv2.line(
@@ -211,108 +242,67 @@ class LinesDetector(Node):
             (127, 0, 255),
             1
         )
-        cv2.line(
-            res,
-            (0, target_y),
-            (w-1, target_y),
-            (127, 0, 255),
-            1
-        )
+        lane_centers = []
+        lane_errors = [0.0] * len(scan_ys)
+        lane_valid = [False] * len(scan_ys)
+        scan_y_norm = [
+            float(scan_y - scan_line_start) / max(1, scan_line_end - scan_line_start)
+            for scan_y in scan_ys
+        ]
 
+        for line_index, scan_y in enumerate(scan_ys):
+            scan_y = int(scan_y)
+            cv2.line(
+                res,
+                (0, scan_y),
+                (w - 1, scan_y),
+                (127, 0, 255),
+                1
+            )
 
-        yellow_left, yellow_right = 10, 30
-        yl, yr = int(yellow_left / 100. * w), int(yellow_right / 100. * w)
+            yellow_x = np.flatnonzero(yellow_mask[scan_y, :])
+            white_x = np.flatnonzero(white_mask[scan_y, :])
 
-        # но учитываем края. нужно кропнуть по бокам преобразованного
-        yellow_x = np.flatnonzero(
-            yellow_mask[
-                target_y,
-                #yl:yr # FIXME: временное решение кропа, подобрать
-            ]
-        )
-        # NOTE: лучше процентаж от другого края
-        white_left, white_right = 70, 90
-        wl, wr = int(white_left / 100. * w), int(white_right / 100. * w)
+            if yellow_x.size and white_x.size:
+                yellow_x_max = int(yellow_x.max())
+                white_x_min = int(white_x.min())
 
-        white_x = np.flatnonzero(
-            white_mask[
-                target_y,
-                #wl:wr # FIXME: временное решение кропа, подобрать
-            ]
-        )
-
-        # линии ограничивающие кропы поиска полос
-        cv2.line(
-            res,
-            (yl, 0),
-            (yl, h-1),
-            (255, 0, 255),
-            1,
-        )
-        cv2.line(
-            res,
-            (yr, 0),
-            (yr, h-1),
-            (255, 0, 255),
-            1,
-        )
-        cv2.line(
-            res,
-            (wl, 0),
-            (wl, h-1),
-            (255, 0, 255),
-            1,
-        )
-        cv2.line(
-            res,
-            (wr, 0),
-            (wr, h-1),
-            (255, 0, 255),
-            1,
-        )
-
-        if yellow_x.size and white_x.size:
-
-            # рисуем круги в координатах, которые участвуют в расчетах
-            #yellow_x_max = int(yellow_x.max()) + yl
-            yellow_x_max = int(yellow_x.max())
-
-            #white_x_min  = int(white_x.min()) + wl
-            white_x_min  = int(white_x.min())
-
-
-            if 240 <= (white_x_min - yellow_x_max) <= 400:
-
-                cv2.circle(res, (yellow_x_max, target_y), 3, (0, 255, 255), -1)
-                cv2.circle(res, (white_x_min, target_y), 3, (255, 255, 255), -1)
-
-                # круг вычисленного текущего центра ровера
-                center_x = (yellow_x_max + white_x_min) / 2
-
-                cv2.circle(res, (int(center_x), target_y), 3, (255, 0, 255), -1)
-
-                cv2.line(res, (int(center_x), 0), (int(center_x), h-1), (255, 0, 255), 1)
-
-                # NOTE: другое вычисление ошибки???
-
-                # вычисление ошибки (отклонение от центра)
-                
-
-
-                err = (center_x - self.shift - target_x) / (w / 2.0)
-
-                self.err_pub.publish(
-                    Float32(
-                        data= err if abs(err) >= self.pixel * 9 else 0.
+                if 240 <= (white_x_min - yellow_x_max) <= 400:
+                    center_x = (yellow_x_max + white_x_min) / 2.0
+                    lane_centers.append(center_x)
+                    err = (center_x - self.shift - target_x) / (w / 2.0)
+                    lane_errors[line_index] = (
+                        err if abs(err) >= self.pixel * 9 else 0.0
                     )
-                )
+                    lane_valid[line_index] = True
 
-            # else:
+                    cv2.circle(res, (yellow_x_max, scan_y), 3, (0, 255, 255), -1)
+                    cv2.circle(res, (white_x_min, scan_y), 3, (255, 255, 255), -1)
+                    cv2.circle(res, (int(center_x), scan_y), 3, (255, 0, 255), -1)
 
-                
-                    
+        minimum_valid_lines = max(
+            1,
+            int(np.ceil(len(scan_ys) * self.min_valid_percent / 100.0))
+        )
+        frame_valid = len(lane_centers) >= minimum_valid_lines
+        if frame_valid:
+            center_x = float(np.median(lane_centers))
+            cv2.circle(res, (int(center_x), target_y), 4, (0, 255, 0), -1)
+            cv2.line(
+                res,
+                (int(center_x), 0),
+                (int(center_x), h - 1),
+                (0, 255, 0),
+                1
+            )
 
-                # NOTE: ограничение на максимальную ошибку???
+        lane_errors_msg = LaneErrors()
+        lane_errors_msg.header = ros_frame.header
+        lane_errors_msg.errors = lane_errors
+        lane_errors_msg.scan_y_norm = scan_y_norm
+        lane_errors_msg.valid = lane_valid
+        lane_errors_msg.frame_valid = frame_valid
+        self.err_pub.publish(lane_errors_msg)
 
 
 
