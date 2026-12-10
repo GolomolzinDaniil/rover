@@ -75,9 +75,9 @@ class LinesDetector(Node):
         )
         # верхние/нижние пороги желтых/белых полос (от светлого желтого до темного желтого)
         self.hsv_defaults = {
-            "yellow_hsv_min": (15,  70,  70),
+            "yellow_hsv_min": (15, 150,  70),
             "yellow_hsv_max": (40,  255, 255),
-            "white_hsv_min":  (0,   0,   160),
+            "white_hsv_min":  (0,   0,   210),
             "white_hsv_max":  (179, 70,  255)
         }
         for name, default in self.hsv_defaults.items():
