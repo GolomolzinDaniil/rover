@@ -1,39 +1,11 @@
-Panels:
-  - Class: rviz_common/Displays
-    Name: Displays
+Panels: []
 Visualization Manager:
   Class: ""
   Global Options:
     Background Color: 34; 40; 48
-    Fixed Frame: base_footprint
+    Fixed Frame: camera_optical_frame
     Frame Rate: 30
   Displays:
-    - Class: rviz_default_plugins/Grid
-      Name: Ground
-      Enabled: true
-      Cell Size: 0.1
-      Plane Cell Count: 20
-    - Class: rviz_default_plugins/RobotModel
-      Name: Robocar
-      Enabled: true
-      Description Source: Topic
-      Description Topic:
-        Value: /robot_description
-        Durability Policy: Transient Local
-        Reliability Policy: Reliable
-        History Policy: Keep Last
-        Depth: 1
-      Visual Enabled: true
-      Collision Enabled: false
-      Alpha: 1
-    - Class: rviz_default_plugins/TF
-      Name: Frames
-      Enabled: true
-      Frame Timeout: 15
-      Marker Scale: 0.12
-      Show Axes: true
-      Show Arrows: true
-      Show Names: true
     - Class: rviz_default_plugins/Image
       Name: Raw camera
       Enabled: true

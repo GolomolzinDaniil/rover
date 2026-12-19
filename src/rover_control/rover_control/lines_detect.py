@@ -215,8 +215,8 @@ class LinesDetector(Node):
 
         # NOTE: центр кадра
         target_x = (w - 1) / 2.
-        scan_line_start = int(0.3 * h)
-        scan_line_end = min(h - 1, int(0.7 * h))
+        scan_line_start = 0
+        scan_line_end = h - 1
         target_y = (scan_line_start + scan_line_end) // 2
 
         if self.scan_lines == 1:
@@ -238,7 +238,7 @@ class LinesDetector(Node):
             (127, 0, 255),
             1
         )
-        lane_centers = []
+        lane_points = []
         lane_errors = [0.0] * len(scan_ys)
         lane_valid = [False] * len(scan_ys)
         scan_y_norm = [
@@ -265,7 +265,7 @@ class LinesDetector(Node):
 
                 if 240 <= (white_x_min - yellow_x_max) <= 400:
                     center_x = (yellow_x_max + white_x_min) / 2.0
-                    lane_centers.append(center_x)
+                    lane_points.append((center_x, scan_y))
                     err = (center_x - self.shift - target_x) / (w / 2.0)
                     lane_errors[line_index] = (
                         err if abs(err) >= self.pixel * 9 else 0.0
@@ -280,9 +280,30 @@ class LinesDetector(Node):
             1,
             int(np.ceil(len(scan_ys) * self.min_valid_percent / 100.0))
         )
-        frame_valid = len(lane_centers) >= minimum_valid_lines
+        frame_valid = len(lane_points) >= minimum_valid_lines
+        heading_error = 0.0
+
+        if frame_valid and len(lane_points) >= 4:
+            lane_x = np.asarray(
+                [point[0] for point in lane_points],
+                dtype=np.float64
+            )
+            lane_y = np.asarray(
+                [point[1] for point in lane_points],
+                dtype=np.float64
+            )
+
+            if np.ptp(lane_y) >= 0.4 * max(1, h - 1):
+                centered_y = lane_y - np.mean(lane_y)
+                y_variance = float(np.dot(centered_y, centered_y))
+
+                if y_variance > 1e-6:
+                    centered_x = lane_x - np.mean(lane_x)
+                    slope = float(np.dot(centered_y, centered_x) / y_variance)
+                    heading_error = float(np.arctan(-slope))
+
         if frame_valid:
-            center_x = float(np.median(lane_centers))
+            center_x = float(np.median([point[0] for point in lane_points]))
             cv2.circle(res, (int(center_x), target_y), 4, (0, 255, 0), -1)
             cv2.line(
                 res,
@@ -292,14 +313,14 @@ class LinesDetector(Node):
                 1
             )
 
-        if frame_valid:
-            lane_errors_msg = LaneErrors()
-            lane_errors_msg.header = ros_frame.header
-            lane_errors_msg.errors = lane_errors
-            lane_errors_msg.scan_y_norm = scan_y_norm
-            lane_errors_msg.valid = lane_valid
-            lane_errors_msg.frame_valid = True
-            self.err_pub.publish(lane_errors_msg)
+        lane_errors_msg = LaneErrors()
+        lane_errors_msg.header = ros_frame.header
+        lane_errors_msg.errors = lane_errors
+        lane_errors_msg.scan_y_norm = scan_y_norm
+        lane_errors_msg.valid = lane_valid
+        lane_errors_msg.frame_valid = frame_valid
+        lane_errors_msg.heading_error = heading_error
+        self.err_pub.publish(lane_errors_msg)
 
 
 

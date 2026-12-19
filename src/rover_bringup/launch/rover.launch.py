@@ -19,7 +19,6 @@ from launch.substitutions import (
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
-
 def generate_launch_description():
     bringup_share = Path(get_package_share_directory("rover_bringup"))
     description_share = Path(get_package_share_directory("robocar_description"))
@@ -142,13 +141,45 @@ def generate_launch_description():
     )
 
     # CLI equivalent:
-    # ros2 run rover_control drive_course --ros-args -p use_sim_time:=true
+    # ros2 run rover_control drive_course --ros-args -p use_sim_time:=true \
+    #   -p upper_edge_weight:=0.7 -p lower_edge_weight:=0.4 \
+    #   -p max_angular_speed:=1.25 -p heading_kp:=2.5 \
+    #   -p heading_deadband:=0.08 \
+    #   -p max_lost_frames:=60
     drive_course = Node(
         package="rover_control",
         executable="drive_course",
         name="drive_course",
         output="screen",
-        parameters=[{"use_sim_time": True}],
+        parameters=[
+            {
+                "use_sim_time": True,
+                "max_angular_speed": ParameterValue(
+                    LaunchConfiguration("max_angular_speed"),
+                    value_type=float,
+                ),
+                "heading_kp": ParameterValue(
+                    LaunchConfiguration("heading_kp"),
+                    value_type=float,
+                ),
+                "heading_deadband": ParameterValue(
+                    LaunchConfiguration("heading_deadband"),
+                    value_type=float,
+                ),
+                "upper_edge_weight": ParameterValue(
+                    LaunchConfiguration("upper_edge_weight"),
+                    value_type=float,
+                ),
+                "lower_edge_weight": ParameterValue(
+                    LaunchConfiguration("lower_edge_weight"),
+                    value_type=float,
+                ),
+                "max_lost_frames": ParameterValue(
+                    LaunchConfiguration("max_lost_frames"),
+                    value_type=int,
+                ),
+            }
+        ],
     )
 
     return LaunchDescription(
@@ -161,6 +192,12 @@ def generate_launch_description():
             DeclareLaunchArgument("spawn_yaw", default_value="0.0"),
             DeclareLaunchArgument("scan_lines", default_value="7"),
             DeclareLaunchArgument("min_valid_percent", default_value="30.0"),
+            DeclareLaunchArgument("max_angular_speed", default_value="1.25"),
+            DeclareLaunchArgument("heading_kp", default_value="2.5"),
+            DeclareLaunchArgument("heading_deadband", default_value="0.08"),
+            DeclareLaunchArgument("upper_edge_weight", default_value="0.7"),
+            DeclareLaunchArgument("lower_edge_weight", default_value="0.4"),
+            DeclareLaunchArgument("max_lost_frames", default_value="60"),
             SetEnvironmentVariable(
                 name="GZ_SIM_RESOURCE_PATH",
                 value=[

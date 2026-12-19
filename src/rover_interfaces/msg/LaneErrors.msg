@@ -4,3 +4,5 @@ float32[] errors
 float32[] scan_y_norm
 bool[] valid
 bool frame_valid
+# Centerline direction in the bird's-eye image, radians; positive points toward image-right ahead.
+float32 heading_error
