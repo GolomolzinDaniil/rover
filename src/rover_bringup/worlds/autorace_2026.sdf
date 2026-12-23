@@ -92,6 +92,36 @@
       </link>
     </model>
 
+    <!-- Two narrow, tall speed bumps (620 x 75 x 12.5 mm) on the east straight -->
+    <model name="speed_bump_1">
+      <static>true</static>
+      <pose>2.10 -0.47 0 0 0 0</pose>
+      <link name="body">
+        <collision name="bump_collision">
+          <geometry><mesh><uri>autorace_2026/meshes/bump_620x75x12_5.stl</uri></mesh></geometry>
+          <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+        </collision>
+        <visual name="bump_visual">
+          <geometry><mesh><uri>autorace_2026/meshes/bump_620x75x12_5.stl</uri></mesh></geometry>
+          <material><ambient>0.95 0.72 0.05 1</ambient><diffuse>0.95 0.72 0.05 1</diffuse><specular>0 0 0 1</specular></material>
+        </visual>
+      </link>
+    </model>
+    <model name="speed_bump_2">
+      <static>true</static>
+      <pose>2.10 0.21 0 0 0 0</pose>
+      <link name="body">
+        <collision name="bump_collision">
+          <geometry><mesh><uri>autorace_2026/meshes/bump_620x75x12_5.stl</uri></mesh></geometry>
+          <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+        </collision>
+        <visual name="bump_visual">
+          <geometry><mesh><uri>autorace_2026/meshes/bump_620x75x12_5.stl</uri></mesh></geometry>
+          <material><ambient>0.95 0.72 0.05 1</ambient><diffuse>0.95 0.72 0.05 1</diffuse><specular>0 0 0 1</specular></material>
+        </visual>
+      </link>
+    </model>
+
     <!-- FreeCAD assembly, LED pitch 18 mm. -->
     <model name="traffic_light">
       <static>true</static>
