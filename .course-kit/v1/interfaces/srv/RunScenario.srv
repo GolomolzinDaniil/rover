@@ -1,6 +1,0 @@
-string manifest_id
-uint64 seed
----
-bool accepted
-string run_id
-string message

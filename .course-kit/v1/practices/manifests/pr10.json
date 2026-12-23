@@ -1,1 +1,0 @@
-{"id":"PR10","required_paths":["src/**/package.xml","src/**/SceneDescription.msg","config/vlm*.yaml","contracts/scene-description-v1.schema.json","fixtures/vlm/*.json","evidence/pr10/schema-check.txt","evidence/pr10/abstain.md"],"required_claims":["public_tests_passed","defect_reproduced","defect_fixed","offline_verified"]}

@@ -1,1 +1,0 @@
-{"id":"PR09","required_paths":["src/**/package.xml","data/manifest.json","evidence/pr09/metrics.json","evidence/pr09/errors.md"],"required_claims":["public_tests_passed","defect_reproduced","defect_fixed","dataset_versioned"]}
