@@ -5,7 +5,7 @@
 ```
 
 <div align="center">
-  <img src="rover.png" width="400"/>
+  <img src="docs/images/rover.png" width="400"/>
 </div>
 
 ```text

@@ -1,420 +1,64 @@
-#!/usr/bin/env python3
+"""Estimate path curvature from coloured tape in a calibrated RGB image."""
+
+from math import cos, sin, tan
 
 import cv2
 import numpy as np
 
-import rclpy
-from cv_bridge import CvBridge, CvBridgeError
-from rclpy.node import Node
-from rclpy.qos import QoSProfile, ReliabilityPolicy
-from sensor_msgs.msg import Image
-from std_msgs.msg import Bool, Float32
 
-
-''' при 43 and 80-100
-H = np.array([
-    [2.57657657658, 13.9954954955, -583.918918919],
-    [-2.23541534846e-15, 9.71171171171, -432.864864865],
-    [-2.74141330817e-17, 0.0585585585586, 1],
-], dtype=np.float64)
-'''
-
-# 43 - 80
-H = np.array([
-    [3.46846846847, 18.3963963964, -793.621621622],
-    [-2.55476039824e-15, 15.3198198198, -679.216216216],
-    [-2.07803924235e-17, 0.0585585585586, 1],
-], dtype=np.float64)
-
-
-
-'''
-есть кадр дороги, слева одна полоса желтого цвета, справа другая полоса белого цвета.
-
-Предлагается сегментировать их, определить по кадру где находятся эти полосы и высчитывать расстояние между центрами этих полос (потом на основе этого центра корректировать движения ровера)
-'''
-
-
-class LinesDetector(Node):
-    '''
-    Нода сегементирующая полосы и высчитывающая центр между ними.
-    '''
-
-    '''
-    ПРЕДПОЛАГАЕТСЯ, ЧТО ПЕРЕДАННЫЕ АРГУМЕНТЫ ВАЛИДНЫЕ
-    '''
-
-    def __init__(self):
-        super().__init__(
-            "lines_detector"
-        )
-        # топик принимаемых кадров
-        self.declare_parameter(
-            "image_in", "/color/image"
-        )
-        # топик обработанных кадров
-        self.declare_parameter(
-            "image_out", "/lines/segmented"
-        )
-        # координаты центра по x
-        self.declare_parameter(
-            "err", "/lines/err"
-        )
-        # размрности кропа кадра
-        self.declare_parameter(
-            "top", 43.0
-        )
-        self.declare_parameter(
-            "bottom", 80.0
-        )
-        self.declare_parameter(
-            "error_window_frames", 11
-        )
-        self.declare_parameter(
-            "error_smoothing_alpha", 0.35
-        )
-        # верхние/нижние пороги желтых/белых полос (от светлого желтого до темного желтого)
-        self.hsv_defaults = {
-            "yellow_hsv_min": (15, 150,  70),
-            "yellow_hsv_max": (40,  255, 255),
-            "white_hsv_min":  (0,   0,   210),
-            "white_hsv_max":  (179, 70,  255)
-        }
-        for name, default in self.hsv_defaults.items():
-            self.declare_parameter(name, default)
-            setattr(self, name, tuple(self.get_parameter(name).value))
-
-        self.image_in = str(
-            self.get_parameter("image_in").value
-        )
-        self.image_out = str(
-            self.get_parameter("image_out").value
-        )
-        self.err = str(
-            self.get_parameter("err").value
-        )
-        self.top = float(
-            self.get_parameter("top").value
-        )
-        self.bottom = float(
-            self.get_parameter("bottom").value
-        )
-        # self.error_window_frames = int(
-        #     self.get_parameter("error_window_frames").value
-        # )
-        # self.error_smoothing_alpha = float(
-        #     self.get_parameter("error_smoothing_alpha").value
-        # )
-        # self.error_window_frames = max(3, self.error_window_frames)
-        # if self.error_window_frames % 2 == 0:
-        #     self.error_window_frames += 1
-
-        # self.error_history = [0.0] * self.error_window_frames
-        # self.smoothed_error = 0.0
-
-        self.bridge = CvBridge()
-
-        # получение кадра с камеры
-        self.create_subscription(
-            Image,
-            self.image_in,
-            self.image_callback,
-            QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
-        )
-        # публикацаия обработанного изображения
-        self.image_out_pub = self.create_publisher(
-            Image,
-            self.image_out,
-            10
-        )
-        # публикация центра дороги относительно полос
-        self.err_pub = self.create_publisher(
-            Float32,
-            self.err,
-            1
-        )
-
-
-        self.pixel = 0.003125
-
-        self.shift = 0
-
-
-
-    def image_callback(
-        self,
-        ros_frame: Image
-    ):
-        '''
-        Функционал сегментации и Вычисления центра
-        '''
-        try:
-            frame = self.bridge.imgmsg_to_cv2(
-                ros_frame,
-                desired_encoding="bgr8"
-            )
-        except CvBridgeError as error:
-            self.get_logger().error(f"Не получилось преобразовать кадр с камеры: {error}")
-            return
-
-
-        frame_h, frame_w = frame.shape[:2]
-
-        crop_top    = int(self.top / 100. * frame_h)
-        crop_bottom = int(self.bottom / 100. * frame_h)
-
-        # кропаем оригинальный кадр, чтобы брать только дорогу
-        frame_crop = frame[crop_top:crop_bottom, :]
-
-        frame_crop_msg = self.bridge.cv2_to_imgmsg(frame_crop, encoding="bgr8", header=ros_frame.header)
-
-        frame_crop_h, frame_crop_w = frame_crop.shape[:2]
-
-        # преобразуем и кропаем второй раз, чтобы убрать черные области снизу
-        res = cv2.warpPerspective(
-            frame_crop,
-            H,
-            (640, 178),
-        )[
-            :int(.5 * frame_crop_h),
-            :
-        ]
-
-
-        h, w = res.shape[:2]
-
-        hsv = cv2.cvtColor(res, cv2.COLOR_BGR2HSV)
-
-        yellow_mask = cv2.inRange(
-            hsv, self.yellow_hsv_min, self.yellow_hsv_max
-        )
-        white_mask = cv2.inRange(
-            hsv, self.white_hsv_min, self.white_hsv_max
-        )
-
-        # делаем общую маску всех объектов
-        mask = cv2.bitwise_or(yellow_mask, white_mask)
-
-        # накладываем на общий кадр с объектами
-        res = cv2.bitwise_and(res, res, mask=mask)
-
-
-        # NOTE: центр кадра
-        target_x = (w - 1) / 2.
-        target_y = h // 2
-
-        # центр кадра по осям
-        cv2.line(
-            res,
-            (int(target_x), 0),
-            (int(target_x), h-1),
-            (127, 0, 255),
-            1
-        )
-        cv2.line(
-            res,
-            (0, target_y),
-            (w-1, target_y),
-            (127, 0, 255),
-            1
-        )
-
-
-        yellow_left, yellow_right = 10, 30
-        yl, yr = int(yellow_left / 100. * w), int(yellow_right / 100. * w)
-
-        # но учитываем края. нужно кропнуть по бокам преобразованного
-        yellow_x = np.flatnonzero(
-            yellow_mask[
-                target_y,
-                #yl:yr # FIXME: временное решение кропа, подобрать
-            ]
-        )
-        # NOTE: лучше процентаж от другого края
-        white_left, white_right = 70, 90
-        wl, wr = int(white_left / 100. * w), int(white_right / 100. * w)
-
-        white_x = np.flatnonzero(
-            white_mask[
-                target_y,
-                #wl:wr # FIXME: временное решение кропа, подобрать
-            ]
-        )
-
-        # линии ограничивающие кропы поиска полос
-        cv2.line(
-            res,
-            (yl, 0),
-            (yl, h-1),
-            (255, 0, 255),
-            1,
-        )
-        cv2.line(
-            res,
-            (yr, 0),
-            (yr, h-1),
-            (255, 0, 255),
-            1,
-        )
-        cv2.line(
-            res,
-            (wl, 0),
-            (wl, h-1),
-            (255, 0, 255),
-            1,
-        )
-        cv2.line(
-            res,
-            (wr, 0),
-            (wr, h-1),
-            (255, 0, 255),
-            1,
-        )
-
-        if yellow_x.size and white_x.size:
-
-            # рисуем круги в координатах, которые участвуют в расчетах
-            #yellow_x_max = int(yellow_x.max()) + yl
-            yellow_x_max = int(yellow_x.max())
-
-            #white_x_min  = int(white_x.min()) + wl
-            white_x_min  = int(white_x.min())
-
-
-            if 240 <= (white_x_min - yellow_x_max) <= 400:
-
-                cv2.circle(res, (yellow_x_max, target_y), 3, (0, 255, 255), -1)
-                cv2.circle(res, (white_x_min, target_y), 3, (255, 255, 255), -1)
-
-                # круг вычисленного текущего центра ровера
-                center_x = (yellow_x_max + white_x_min) / 2
-
-                cv2.circle(res, (int(center_x), target_y), 3, (255, 0, 255), -1)
-
-                cv2.line(res, (int(center_x), 0), (int(center_x), h-1), (255, 0, 255), 1)
-
-                # NOTE: другое вычисление ошибки???
-
-                # вычисление ошибки (отклонение от центра)
-                
-
-
-                err = (center_x - self.shift - target_x) / (w / 2.0)
-
-                self.err_pub.publish(
-                    Float32(
-                        data= err if abs(err) >= self.pixel * 9 else 0.
-                    )
-                )
-
-            # else:
-
-                
-                    
-
-                # NOTE: ограничение на максимальную ошибку???
-
-
-
-        self.image_out_pub.publish(
-            self.bridge.cv2_to_imgmsg(res, encoding="bgr8", header=ros_frame.header)
-        )
-
-
-
-
-
-
-
-        return
-
-        center_crop_y = h // 2
-        camera_axis = np.float32(
-            [
-                [[frame_crop_w / 2.0, 0.0]],
-                [[frame_crop_w / 2.0, frame_crop_h - 1.0]],
-            ]
-        )
-        top_axis = cv2.perspectiveTransform(camera_axis, H).reshape(-1, 2)
-        axis_height = top_axis[1, 1] - top_axis[0, 1]
-        if abs(axis_height) > 1e-6:
-            target_x = top_axis[0, 0] + (
-                (center_crop_y - top_axis[0, 1])
-                * (top_axis[1, 0] - top_axis[0, 0])
-                / axis_height
-            )
-        else:
-            target_x = w / 2.0
-        target_x = float(np.clip(target_x, 0.0, w - 1.0))
-        cv2.line(
-            res,
-            (int(round(target_x)), 0),
-            (int(round(target_x)), h - 1),
-            (255, 0, 255),
-            1,
-        )
-        cv2.line(
-            res, (0, center_crop_y), (w - 1, center_crop_y), (255, 255, 0), 1
-        )
-
-        left_limit = int(0.4 * w)
-        right_limit = int(0.6 * w)
-        yellow_x = np.flatnonzero(yellow_mask[center_crop_y, int(0.2*w):int(.3 * w)] > 0)
-        white_x = (
-            np.flatnonzero(white_mask[center_crop_y, right_limit:] > 0)
-            + right_limit
-        )
-
-        if yellow_x.size and white_x.size:
-            left_bound = int(yellow_x.max())
-            right_bound = int(white_x.min())
-
-            if left_bound < right_bound:
-                lane_center_x = (left_bound + right_bound) / 2.0
-                cv2.line(
-                    res,
-                    (int(lane_center_x), 0),
-                    (int(lane_center_x), h - 1),
-                    (0, 255, 0),
-                    1,
-                )
-                cv2.circle(res, (left_bound, center_crop_y), 3, (0, 255, 255), -1)
-                cv2.circle(res, (right_bound, center_crop_y), 3, (255, 255, 255), -1)
-                cv2.circle(
-                    res,
-                    (int(lane_center_x), center_crop_y),
-                    3,
-                    (0, 255, 0),
-                    -1,
-                )
-
-                error = (lane_center_x - target_x) / (w / 2.0)
-                self.error_history.append(error)
-                self.error_history.pop(0)
-                median_error = float(np.median(self.error_history))
-                self.smoothed_error = (
-                    (1.0 - self.error_smoothing_alpha) * self.smoothed_error
-                    + self.error_smoothing_alpha * median_error
-                )
-                self.err_pub.publish(Float32(data=float(self.smoothed_error)))
-
-
-        self.image_out_pub.publish(
-            self.bridge.cv2_to_imgmsg(res, encoding="bgr8", header=ros_frame.header)
-        )
-
-
-def main(args=None):
-    rclpy.init(args=args)
-    node = LinesDetector()
-    try:
-        rclpy.spin(node)
-    except KeyboardInterrupt:
-        pass
-    finally:
-        node.destroy_node()
-        rclpy.shutdown()
-
-
-if __name__ == "__main__":
-    main()
+class LaneDetector:
+    """Sample ground arcs ahead of the wheel axle in the camera image."""
+
+    def __init__(self, model):
+        """Project ground points once using the dimensions of robocar.urdf.xacro."""
+        self.width = model['camera_width']
+        self.height = model['camera_height']
+        f = self.width / (2 * tan(model['camera_hfov_rad'] / 2))
+        cx, cy, cz = map(float, model['camera_xyz'].split())
+        cz += model['wheel_radius']
+        _, pitch, _ = map(float, model['camera_rpy'].split())
+        c, s = cos(pitch), sin(pitch)
+
+        def project(x, y):
+            depth = c * (x - cx) + s * cz
+            u = (self.width - 1) / 2 - f * (y - cy) / depth
+            v = (self.height - 1) / 2 + f * (c * cz - s * (x - cx)) / depth
+            return u.astype(np.float32), v.astype(np.float32)
+
+        # X forward, Y left. Each row samples one radius, right to left.
+        self.radius = np.linspace(0.45, 0.62, 18)[:, None]
+        angle = np.linspace(-0.94, 0.94, 321)
+        self.y = self.radius * np.sin(angle)
+        self.arcs = project(self.radius * np.cos(angle), self.y)
+        self.finish_patch = project(*np.meshgrid(np.linspace(0.18, 0.28, 16),
+                                                 np.linspace(-0.10, 0.10, 21)))
+
+    def _curvatures(self, mask, offset):
+        # The boundary at signed offset d from a circular trajectory of radius
+        # R satisfies x² + (y-R)² = (R-d)². Solve for curvature 1/R.
+        hits = (mask > 0) & (self.y * np.sign(offset) > -0.07)
+        rows = np.count_nonzero(hits, axis=1)
+        good = (rows >= 3) & (rows <= 45)
+        y = (hits * self.y).sum(axis=1)[good] / rows[good]
+        return 2 * (y - offset) / (self.radius[good, 0] ** 2 - offset ** 2)
+
+    def detect(self, frame):
+        """Return curvature in 1/m, finish-zone flag and diagnostic tape image."""
+        if frame.shape[:2] != (self.height, self.width):
+            raise ValueError('Camera resolution differs from robocar_params.yaml')
+        samples = cv2.remap(frame, *self.arcs, cv2.INTER_LINEAR)
+        hsv = cv2.cvtColor(samples, cv2.COLOR_BGR2HSV)
+        white = cv2.inRange(hsv, (0, 0, 200), (179, 65, 255))
+        yellow = cv2.inRange(hsv, (14, 115, 145), (40, 255, 255))
+        estimates = np.concatenate((self._curvatures(white, -0.34),
+                                    self._curvatures(yellow, 0.34)))
+        curvature = None
+        if estimates.size >= 6:
+            curvature = float(np.clip(np.median(estimates), -3.2, 3.2))
+
+        patch = cv2.remap(frame, *self.finish_patch, cv2.INTER_LINEAR)
+        green = cv2.inRange(cv2.cvtColor(patch, cv2.COLOR_BGR2HSV),
+                            (65, 90, 60), (98, 255, 255))
+        on_green = np.count_nonzero(green) > 0.60 * green.size
+        debug = cv2.bitwise_and(samples, samples, mask=white | yellow)
+        return curvature, on_green, cv2.flip(debug, -1)

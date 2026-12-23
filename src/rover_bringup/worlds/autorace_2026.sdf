@@ -92,36 +92,6 @@
       </link>
     </model>
 
-    <!-- Two narrow, tall speed bumps (620 x 75 x 12.5 mm) on the east straight -->
-    <model name="speed_bump_1">
-      <static>true</static>
-      <pose>2.10 -0.47 0 0 0 0</pose>
-      <link name="body">
-        <collision name="bump_collision">
-          <geometry><mesh><uri>autorace_2026/meshes/bump_620x75x12_5.stl</uri></mesh></geometry>
-          <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
-        </collision>
-        <visual name="bump_visual">
-          <geometry><mesh><uri>autorace_2026/meshes/bump_620x75x12_5.stl</uri></mesh></geometry>
-          <material><ambient>0.95 0.72 0.05 1</ambient><diffuse>0.95 0.72 0.05 1</diffuse><specular>0 0 0 1</specular></material>
-        </visual>
-      </link>
-    </model>
-    <model name="speed_bump_2">
-      <static>true</static>
-      <pose>2.10 0.21 0 0 0 0</pose>
-      <link name="body">
-        <collision name="bump_collision">
-          <geometry><mesh><uri>autorace_2026/meshes/bump_620x75x12_5.stl</uri></mesh></geometry>
-          <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
-        </collision>
-        <visual name="bump_visual">
-          <geometry><mesh><uri>autorace_2026/meshes/bump_620x75x12_5.stl</uri></mesh></geometry>
-          <material><ambient>0.95 0.72 0.05 1</ambient><diffuse>0.95 0.72 0.05 1</diffuse><specular>0 0 0 1</specular></material>
-        </visual>
-      </link>
-    </model>
-
     <!-- FreeCAD assembly, LED pitch 18 mm. -->
     <model name="traffic_light">
       <static>true</static>
@@ -216,62 +186,6 @@
       </link>
     </model>
 
-    <!-- Three alternating construction blocks (0.085 x 0.180 x 0.200 m, default first=left) -->
-    <model name="work_block_1">
-      <static>true</static>
-      <pose>-0.19 1.532 0 0 0 0</pose>
-      <link name="body">
-        <collision name="box_col">
-          <pose>-0.0425 0.09 0.2 3.141592654 0 0</pose>
-          <geometry><mesh><uri>autorace_2026/meshes/block-shell.stl</uri><scale>0.001 0.001 0.001</scale></mesh></geometry>
-        </collision>
-        <visual name="box_vis">
-          <pose>-0.0425 0.09 0.2 3.141592654 0 0</pose>
-          <geometry><mesh><uri>autorace_2026/meshes/block-shell.stl</uri><scale>0.001 0.001 0.001</scale></mesh></geometry>
-          <material><ambient>0.96 0.34 0.04 1</ambient><diffuse>0.96 0.34 0.04 1</diffuse><specular>0 0 0 1</specular></material>
-        </visual>
-        <visual name="s1"><pose>0.043 -0.05 0.10 -0.45 0 0</pose><geometry><box><size>0.002 0.020 0.116</size></box></geometry><material><ambient>0.08 0.08 0.09 1</ambient><diffuse>0.08 0.08 0.09 1</diffuse></material></visual>
-        <visual name="s2"><pose>0.043 0.00 0.10 -0.45 0 0</pose><geometry><box><size>0.002 0.020 0.116</size></box></geometry><material><ambient>0.08 0.08 0.09 1</ambient><diffuse>0.08 0.08 0.09 1</diffuse></material></visual>
-        <visual name="s3"><pose>0.043 0.05 0.10 -0.45 0 0</pose><geometry><box><size>0.002 0.020 0.116</size></box></geometry><material><ambient>0.08 0.08 0.09 1</ambient><diffuse>0.08 0.08 0.09 1</diffuse></material></visual>
-      </link>
-    </model>
-    <model name="work_block_2">
-      <static>true</static>
-      <pose>-0.68 1.908 0 0 0 0</pose>
-      <link name="body">
-        <collision name="box_col">
-          <pose>-0.0425 0.09 0.2 3.141592654 0 0</pose>
-          <geometry><mesh><uri>autorace_2026/meshes/block-shell.stl</uri><scale>0.001 0.001 0.001</scale></mesh></geometry>
-        </collision>
-        <visual name="box_vis">
-          <pose>-0.0425 0.09 0.2 3.141592654 0 0</pose>
-          <geometry><mesh><uri>autorace_2026/meshes/block-shell.stl</uri><scale>0.001 0.001 0.001</scale></mesh></geometry>
-          <material><ambient>0.96 0.34 0.04 1</ambient><diffuse>0.96 0.34 0.04 1</diffuse><specular>0 0 0 1</specular></material>
-        </visual>
-        <visual name="s1"><pose>0.043 -0.05 0.10 -0.45 0 0</pose><geometry><box><size>0.002 0.020 0.116</size></box></geometry><material><ambient>0.08 0.08 0.09 1</ambient><diffuse>0.08 0.08 0.09 1</diffuse></material></visual>
-        <visual name="s2"><pose>0.043 0.00 0.10 -0.45 0 0</pose><geometry><box><size>0.002 0.020 0.116</size></box></geometry><material><ambient>0.08 0.08 0.09 1</ambient><diffuse>0.08 0.08 0.09 1</diffuse></material></visual>
-        <visual name="s3"><pose>0.043 0.05 0.10 -0.45 0 0</pose><geometry><box><size>0.002 0.020 0.116</size></box></geometry><material><ambient>0.08 0.08 0.09 1</ambient><diffuse>0.08 0.08 0.09 1</diffuse></material></visual>
-      </link>
-    </model>
-    <model name="work_block_3">
-      <static>true</static>
-      <pose>-1.17 1.532 0 0 0 0</pose>
-      <link name="body">
-        <collision name="box_col">
-          <pose>-0.0425 0.09 0.2 3.141592654 0 0</pose>
-          <geometry><mesh><uri>autorace_2026/meshes/block-shell.stl</uri><scale>0.001 0.001 0.001</scale></mesh></geometry>
-        </collision>
-        <visual name="box_vis">
-          <pose>-0.0425 0.09 0.2 3.141592654 0 0</pose>
-          <geometry><mesh><uri>autorace_2026/meshes/block-shell.stl</uri><scale>0.001 0.001 0.001</scale></mesh></geometry>
-          <material><ambient>0.96 0.34 0.04 1</ambient><diffuse>0.96 0.34 0.04 1</diffuse><specular>0 0 0 1</specular></material>
-        </visual>
-        <visual name="s1"><pose>0.043 -0.05 0.10 -0.45 0 0</pose><geometry><box><size>0.002 0.020 0.116</size></box></geometry><material><ambient>0.08 0.08 0.09 1</ambient><diffuse>0.08 0.08 0.09 1</diffuse></material></visual>
-        <visual name="s2"><pose>0.043 0.00 0.10 -0.45 0 0</pose><geometry><box><size>0.002 0.020 0.116</size></box></geometry><material><ambient>0.08 0.08 0.09 1</ambient><diffuse>0.08 0.08 0.09 1</diffuse></material></visual>
-        <visual name="s3"><pose>0.043 0.05 0.10 -0.45 0 0</pose><geometry><box><size>0.002 0.020 0.116</size></box></geometry><material><ambient>0.08 0.08 0.09 1</ambient><diffuse>0.08 0.08 0.09 1</diffuse></material></visual>
-      </link>
-    </model>
-
     <!-- High-contrast parking bay obstacle (0.120 x 0.180 x 0.200 m, green so distinct from orange blocks and visible to lidar) -->
     <model name="parking_marker">
       <static>true</static>
@@ -363,81 +277,13 @@
       </link>
     </model>
 
-    <!-- Barrier gate at (-1.02, -0.65) with extended 0.33 m boom + vertical flag up to Z=0.17 m -->
+    <!-- Roadside gate station only. The lane is clear for driving practice. -->
     <model name="gate_station">
       <static>true</static>
       <pose>-1.02 -0.65 0 0 0 0</pose>
       <link name="body">
         <collision name="station_collision"><pose>0 0.02 0.03 0 0 0</pose><geometry><box><size>0.05 0.04 0.06</size></box></geometry></collision>
         <visual name="station"><pose>0 0.02 0.03 0 0 0</pose><geometry><box><size>0.05 0.04 0.06</size></box></geometry><material><ambient>0.88 0.42 0.04 1</ambient><diffuse>0.88 0.42 0.04 1</diffuse></material></visual>
-      </link>
-    </model>
-    <!-- 220 mm arm + 185 mm extension with 45 mm overlap. -->
-    <model name="gate_boom">
-      <static>true</static>
-      <pose>-1.02 -0.65 0.05 0 0 0</pose>
-      <link name="body">
-        <collision name="boom_collision">
-          <pose>0 -0.11 0 0 0 0</pose>
-          <geometry><box><size>0.012 0.22 0.012</size></box></geometry>
-        </collision>
-        <visual name="boom">
-          <pose>0 -0.11 0 0 0 0</pose>
-          <geometry><box><size>0.012 0.22 0.012</size></box></geometry>
-          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse><specular>0 0 0 1</specular></material>
-        </visual>
-        <visual name="band_1">
-          <pose>0 -0.045 0 0 0 0</pose>
-          <geometry><box><size>0.0125 0.028 0.0125</size></box></geometry>
-          <material><ambient>0.96 0.08 0.04 1</ambient><diffuse>0.96 0.08 0.04 1</diffuse><specular>0 0 0 1</specular></material>
-        </visual>
-        <visual name="band_2">
-          <pose>0 -0.135 0 0 0 0</pose>
-          <geometry><box><size>0.0125 0.028 0.0125</size></box></geometry>
-          <material><ambient>0.96 0.08 0.04 1</ambient><diffuse>0.96 0.08 0.04 1</diffuse><specular>0 0 0 1</specular></material>
-        </visual>
-        <collision name="extension_collision">
-          <pose>-0.011 -0.175 -0.009 0 0 -1.570796327</pose>
-          <geometry><mesh><uri>autorace_2026/meshes/gate-extension.stl</uri><scale>0.001 0.001 0.001</scale></mesh></geometry>
-        </collision>
-        <visual name="extension">
-          <pose>-0.011 -0.175 -0.009 0 0 -1.570796327</pose>
-          <geometry><mesh><uri>autorace_2026/meshes/gate-extension.stl</uri><scale>0.001 0.001 0.001</scale></mesh></geometry>
-          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse><specular>0 0 0 1</specular></material>
-        </visual>
-        <collision name="flag_collision">
-          <pose>0 -0.333 0.060 0 0 0</pose>
-          <geometry><box><size>0.001 0.050 0.120</size></box></geometry>
-        </collision>
-        <visual name="flag">
-          <pose>0 -0.333 0.060 0 0 0</pose>
-          <geometry><box><size>0.001 0.050 0.120</size></box></geometry>
-          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse><specular>0 0 0 1</specular></material>
-        </visual>
-        <visual name="flag_front">
-          <pose>0.0007 -0.333 0.060 1.570796327 0 1.570796327</pose>
-          <geometry><plane><normal>0 0 1</normal><size>0.050 0.120</size></plane></geometry>
-          <material>
-            <ambient>1 1 1 1</ambient>
-            <diffuse>1 1 1 1</diffuse>
-            <pbr><metal>
-              <albedo_map>file://autorace_2026/meshes/flag.png</albedo_map>
-              <metalness>0</metalness><roughness>1</roughness>
-            </metal></pbr>
-          </material>
-        </visual>
-        <visual name="flag_back">
-          <pose>-0.0007 -0.333 0.060 1.570796327 0 -1.570796327</pose>
-          <geometry><plane><normal>0 0 1</normal><size>0.050 0.120</size></plane></geometry>
-          <material>
-            <ambient>1 1 1 1</ambient>
-            <diffuse>1 1 1 1</diffuse>
-            <pbr><metal>
-              <albedo_map>file://autorace_2026/meshes/flag.png</albedo_map>
-              <metalness>0</metalness><roughness>1</roughness>
-            </metal></pbr>
-          </material>
-        </visual>
       </link>
     </model>
   </world>

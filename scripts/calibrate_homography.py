@@ -14,7 +14,7 @@ import numpy as np
 
 
 POINT_COUNT = 4
-DEFAULT_MATRIX_OUT = Path(__file__).resolve().parents[1] / "H.txt"
+DEFAULT_MATRIX_OUT = Path(__file__).resolve().parents[1] / "data/calibration/H.txt"
 
 
 def fit_for_display(image: np.ndarray, max_width: int, max_height: int):
@@ -132,7 +132,7 @@ def main():
             "reference image. Both images must show the same flat road area."
         )
     )
-    parser.add_argument("camera_image", type=Path, help="Camera frame, e.g. camera.png")
+    parser.add_argument("camera_image", type=Path, help="Camera frame, e.g. data/calibration/camera.png")
     parser.add_argument("top_image", type=Path, help="Overhead reference, e.g. top.png")
     parser.add_argument(
         "--mode",

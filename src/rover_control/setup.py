@@ -9,14 +9,15 @@ setup(
     data_files=[
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
-        ('share/' + package_name, ['package.xml']),
+        ('share/' + package_name, ['package.xml', 'LICENSE.robocar_lane', 'README.md']),
+        ('share/' + package_name + '/config', ['config/lane.yaml']),
     ],
     package_data={'': ['py.typed']},
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='GololmolzinDaniil',
     maintainer_email='golomolzindaniil321@gmail.com',
-    description='TODO: Package description',
+    description='Camera lane tracking and differential drive control',
     license='TODO: License declaration',
     extras_require={
         'test': [
@@ -25,8 +26,6 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'lines_detector = rover_control.lines_detect:main',
-            'follow_line = rover_control.follow_line:main',
             'drive_course = rover_control.drive_course:main',
         ],
     },

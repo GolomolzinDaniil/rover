@@ -1,8 +1,14 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -eo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
 source /opt/ros/lyrical/setup.bash
-colcon build --base-paths src \
-    --packages-select robocar_description rover_bringup rover_control \
+colcon build --base-paths src --packages-up-to rover_bringup \
     --cmake-args -DPython3_EXECUTABLE=/usr/bin/python3
-source install/setup.bash
-exec ros2 launch rover_bringup rover.launch.py
+source install/local_setup.bash
+
+# Keep simulator commands on this machine, separate from the physical car.
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+export ROS_DOMAIN_ID="${ROVER_SIM_DOMAIN_ID:-73}"
+export GZ_PARTITION="rover_driving_${UID}_${ROS_DOMAIN_ID}"
+exec ros2 launch rover_bringup rover.launch.py "$@"
