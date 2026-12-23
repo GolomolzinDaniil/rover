@@ -20,6 +20,7 @@ from sensor_msgs.msg import CameraInfo, Image, LaserScan
 from std_msgs.msg import Float32, String
 import yaml
 
+from .construction import Slalom
 from .control import front_range, Steering, stop_reason
 from .markers import Markers, traffic_light
 from .race import Race
@@ -46,6 +47,9 @@ class DriveCourse(Node):
             raise ValueError('Invalid velocity or watchdog limits')
         self.steering = Steering(self.p)
         self.race = Race(self.p)
+        self.slalom = Slalom(self.p)
+        self.pose = None
+        self.tape_visible = False
         self.bridge = CvBridge()
         self.calibration = self.detector = None
         self.image_stamp = self.scan_stamp = None
@@ -71,6 +75,7 @@ class DriveCourse(Node):
         if calibration == self.calibration:
             return
         self.calibration = calibration
+        self.tape_visible = False
         self.detector = self.error = None
         if (msg.distortion_model not in ('', 'plumb_bob', 'rational_polynomial')
                 or len(msg.d) not in (0, 4, 5, 8, 12, 14)
@@ -83,8 +88,16 @@ class DriveCourse(Node):
 
     def on_odom(self, msg):
         stamp = Time.from_msg(msg.header.stamp).nanoseconds * 1e-9
-        pos = msg.pose.pose.position
+        if self.race.odom_stamp is not None and stamp <= self.race.odom_stamp:
+            return
+        pos, q = msg.pose.pose.position, msg.pose.pose.orientation
+        yaw = math.atan2(2 * (q.w*q.z + q.x*q.y), 1 - 2 * (q.y**2 + q.z**2))
+        if not math.isfinite(yaw) or not .99 < q.x**2 + q.y**2 + q.z**2 + q.w**2 < 1.01:
+            self.pose = None
+            self.race.odom_stamp = None
+            return
         self.race.odometry(stamp, pos.x, pos.y, msg.twist.twist.linear.x)
+        self.pose = (pos.x, pos.y, yaw) if self.race.odom_stamp is not None else None
 
     def observe_markers(self, stamp, bgr, road):
         if self.race.phase == 'waiting':
@@ -104,6 +117,7 @@ class DriveCourse(Node):
             return
         self.image_stamp = stamp
         self.error = self.yaw_rate = None
+        self.tape_visible = False
         if (self.detector is None or self.calibration[:2] != (msg.width, msg.height)
                 or now - stamp > self.p['camera_timeout']):
             return
@@ -114,6 +128,7 @@ class DriveCourse(Node):
         except (CvBridgeError, cv2.error, ValueError) as exc:
             self.get_logger().error(str(exc), throttle_duration_sec=2.0)
             return
+        self.tape_visible = bool(lane.yellow.any() or lane.white.any())
         self.error = lane.error
         if self.error is not None:
             self.error_pub.publish(Float32(data=self.error))
@@ -127,8 +142,17 @@ class DriveCourse(Node):
             self.debug_pub.publish(debug)
 
     def on_scan(self, msg):
-        self.scan_stamp = Time.from_msg(msg.header.stamp).nanoseconds * 1e-9
+        stamp = Time.from_msg(msg.header.stamp).nanoseconds * 1e-9
+        if self.scan_stamp is not None and stamp <= self.scan_stamp:
+            return
+        self.scan_stamp = stamp
         self.distance = front_range(msg, self.p['laser_yaw'], self.p['front_half_angle'])
+        if self.race.phase == 'lap' and not self.slalom.done:
+            if self.pose is None or abs(stamp - self.race.odom_stamp) > self.p['odom_timeout']:
+                if self.slalom.active:
+                    self.distance = None
+                return
+            self.distance = self.slalom.update(msg, self.pose, self.distance)
 
     def publish(self, speed, yaw_rate):
         if self.cmd_pub is None:
@@ -142,19 +166,38 @@ class DriveCourse(Node):
 
     def control(self):
         now = self.get_clock().now().nanoseconds * 1e-9
+        # Boxes can hide the lane centre. During the slalom require visible
+        # tape and a lidar-localised target, while keeping all sensor timeouts.
+        error = self.error
+        if self.slalom.active:
+            error = None
+            if self.tape_visible and self.pose is not None:
+                x, y, _ = self.slalom.local(self.pose)
+                error = self.slalom.path(x)[0] - y
         reason = stop_reason(now, self.image_stamp, self.scan_stamp,
-                             self.error, self.distance, self.p, self.blocked)
+                             error, self.distance, self.p, self.blocked)
+        detail = ''
         if reason == 'obstacle':
+            limit = self.p['clear_range' if self.blocked else 'stop_range']
+            detail = self.slalom.hazard or f'front={self.distance:.3f}m limit={limit:.3f}m'
             self.blocked = True
+        elif reason == 'stale_camera' and self.image_stamp is not None:
+            detail = f'age={now - self.image_stamp:.3f}s'
         elif reason is None:
             self.blocked = False
         if self.cmd_pub is None:
             state = 'preview/' + (reason or self.race.light)
         else:
             speed, state = self.race.command(now, reason)
-            self.drive(speed)
+            if speed and self.slalom.active:
+                self.steering.reset()
+                self.yaw_rate = None
+                speed, yaw_rate, state = self.slalom.command(self.pose)
+                self.publish(speed, yaw_rate)
+            else:
+                self.drive(speed)
         if state != self.state:
-            self.get_logger().info(state)
+            self.get_logger().info(f'{state} {detail}'.rstrip())
             self.state = state
             self.status_pub.publish(String(data=state))
 

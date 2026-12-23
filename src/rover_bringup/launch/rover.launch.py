@@ -1,4 +1,4 @@
-"""Start the unblocked AutoRace circuit, robot, bridge and camera controller."""
+"""Start the AutoRace circuit, robot, bridge and camera controller."""
 
 from pathlib import Path
 from shlex import quote
@@ -74,7 +74,8 @@ def generate_launch_description():
             on_exit=[TimerAction(
                 period=5.0,
                 actions=[ExecuteProcess(
-                    cmd=[str(bringup / 'scripts' / 'traffic_light.py'), 'green'], output='screen',
+                    cmd=[str(bringup / 'scripts' / 'track_control.py'), 'light', 'green'],
+                    output='screen',
                 )],
             )],
         ), condition=IfCondition(LaunchConfiguration('auto_green'))),

@@ -13,7 +13,7 @@ install(
   DESTINATION share/${PROJECT_NAME}
 )
 
-install(PROGRAMS scripts/traffic_light.py DESTINATION share/${PROJECT_NAME}/scripts)
+install(PROGRAMS scripts/track_control.py DESTINATION share/${PROJECT_NAME}/scripts)
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
