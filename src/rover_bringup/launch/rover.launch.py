@@ -46,6 +46,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('rviz', default_value='false'),
         DeclareLaunchArgument('headless', default_value='false'),
+        DeclareLaunchArgument('auto_gate', default_value='true',
+                              description='Raise the Gazebo gate 3.5 s after the rover stops'),
         DeclareLaunchArgument('auto_green', default_value='true',
                               description='Switch the simulated lamp 5 s after spawning'),
         DeclareLaunchArgument('drive', default_value='true',
@@ -80,6 +82,10 @@ def generate_launch_description():
             )],
         ), condition=IfCondition(LaunchConfiguration('auto_green'))),
         spawn,
+        ExecuteProcess(
+            cmd=[str(bringup / 'scripts' / 'track_control.py'), 'gate', 'auto'],
+            condition=IfCondition(LaunchConfiguration('auto_gate')), output='screen',
+        ),
         Node(package='rover_control', executable='drive_course', output='screen',
              parameters=[{
                  'use_sim_time': True,

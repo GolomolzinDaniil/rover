@@ -22,6 +22,7 @@ import yaml
 
 from .construction import Slalom
 from .control import front_range, Steering, stop_reason
+from .gate import Gate, GateDetector
 from .markers import Markers, traffic_light
 from .race import Race
 from .vision import LaneDetector
@@ -48,6 +49,7 @@ class DriveCourse(Node):
         self.steering = Steering(self.p)
         self.race = Race(self.p)
         self.slalom = Slalom(self.p)
+        self.gate = Gate(self.p)
         self.pose = None
         self.tape_visible = False
         self.bridge = CvBridge()
@@ -85,6 +87,7 @@ class DriveCourse(Node):
             return
         self.detector = LaneDetector(msg.k, msg.d, self.p)
         self.markers = Markers(self.detector, self.p)
+        self.gate_detector = GateDetector(self.detector, msg.k, msg.d, self.p)
 
     def on_odom(self, msg):
         stamp = Time.from_msg(msg.header.stamp).nanoseconds * 1e-9
@@ -107,8 +110,23 @@ class DriveCourse(Node):
         elif self.race.phase == 'sprint':
             green, distance = self.markers.acceleration(road)
             self.race.observe(stamp, on_green=green, distance=distance)
-        elif self.race.phase == 'lap' and self.race.travel >= self.p['min_lap_m']:
-            self.race.observe(stamp, distance=self.markers.finish(road))
+        elif self.race.phase == 'lap' and not self.slalom.active:
+            late_lap = self.race.travel >= self.p['min_lap_m']
+            if self.gate.phase != 'done' and (self.slalom.done or late_lap):
+                if self.race.odom_stamp is None:
+                    return
+                dt = stamp - self.race.odom_stamp
+                if abs(dt) > self.p['odom_timeout']:
+                    self.gate.reset_confirmation()
+                    return
+                travel = self.race.travel + self.race.velocity * dt
+                front = None
+                if (self.scan_stamp is not None
+                        and abs(stamp - self.scan_stamp) <= self.p['scan_timeout']):
+                    front = self.distance
+                self.gate.observe_image(self.gate_detector, stamp, travel, bgr, road, front)
+            if late_lap and self.gate.phase in ('search', 'done'):
+                self.race.observe(stamp, distance=self.markers.finish(road))
 
     def on_image(self, msg):
         stamp = Time.from_msg(msg.header.stamp).nanoseconds * 1e-9
@@ -135,6 +153,10 @@ class DriveCourse(Node):
         if self.debug_pub.get_subscription_count():
             display = self.detector.debug(bgr, lane)
             status = self.state or self.race.phase
+            if status.startswith('gate_'):
+                status += f' arm={self.gate.arm}'
+                cv2.putText(display, f'lidar={self.gate.clearance}', (10, 55),
+                            cv2.FONT_HERSHEY_SIMPLEX, .7, (0, 255, 255), 2)
             cv2.putText(display, status, (10, 28), cv2.FONT_HERSHEY_SIMPLEX,
                         .7, (0, 255, 255), 2)
             debug = self.bridge.cv2_to_imgmsg(display, 'bgr8')
@@ -147,6 +169,13 @@ class DriveCourse(Node):
             return
         self.scan_stamp = stamp
         self.distance = front_range(msg, self.p['laser_yaw'], self.p['front_half_angle'])
+        if self.gate.phase not in ('search', 'done'):
+            dt = stamp - self.race.odom_stamp if self.race.odom_stamp is not None else math.inf
+            if abs(dt) <= self.p['odom_timeout']:
+                self.gate.observe_scan(stamp, self.race.travel + self.race.velocity * dt, msg)
+            else:
+                self.gate.clearance = 'unknown'
+                self.gate.reset_confirmation()
         if self.race.phase == 'lap' and not self.slalom.done:
             if self.pose is None or abs(stamp - self.race.odom_stamp) > self.p['odom_timeout']:
                 if self.slalom.active:
@@ -189,6 +218,15 @@ class DriveCourse(Node):
             state = 'preview/' + (reason or self.race.light)
         else:
             speed, state = self.race.command(now, reason)
+            if state == 'lap' and not self.slalom.active:
+                speed, state = self.gate.command(
+                    speed, self.race.travel, self.race.velocity, self.race.odom_stamp)
+                if state.startswith('gate_'):
+                    distance = self.gate.distance(self.race.travel)
+                    detail = (f'arm={self.gate.arm} lidar={self.gate.clearance} '
+                              f'distance={distance:.3f}m')
+            elif not speed:
+                self.gate.reset_confirmation()
             if speed and self.slalom.active:
                 self.steering.reset()
                 self.yaw_rate = None

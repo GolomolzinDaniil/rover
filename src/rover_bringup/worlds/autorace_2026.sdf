@@ -363,13 +363,81 @@
       </link>
     </model>
 
-    <!-- Roadside gate station only. The lane is clear for driving practice. -->
+    <!-- Barrier gate at (-1.02, -0.65) with extended 0.33 m boom + vertical flag up to Z=0.17 m -->
     <model name="gate_station">
       <static>true</static>
       <pose>-1.02 -0.65 0 0 0 0</pose>
       <link name="body">
         <collision name="station_collision"><pose>0 0.02 0.03 0 0 0</pose><geometry><box><size>0.05 0.04 0.06</size></box></geometry></collision>
         <visual name="station"><pose>0 0.02 0.03 0 0 0</pose><geometry><box><size>0.05 0.04 0.06</size></box></geometry><material><ambient>0.88 0.42 0.04 1</ambient><diffuse>0.88 0.42 0.04 1</diffuse></material></visual>
+      </link>
+    </model>
+    <!-- 220 mm arm + 185 mm extension with 45 mm overlap. -->
+    <model name="gate_boom">
+      <static>true</static>
+      <pose>-1.02 -0.65 0.05 0 0 0</pose>
+      <link name="body">
+        <collision name="boom_collision">
+          <pose>0 -0.11 0 0 0 0</pose>
+          <geometry><box><size>0.012 0.22 0.012</size></box></geometry>
+        </collision>
+        <visual name="boom">
+          <pose>0 -0.11 0 0 0 0</pose>
+          <geometry><box><size>0.012 0.22 0.012</size></box></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse><specular>0 0 0 1</specular></material>
+        </visual>
+        <visual name="band_1">
+          <pose>0 -0.045 0 0 0 0</pose>
+          <geometry><box><size>0.0125 0.028 0.0125</size></box></geometry>
+          <material><ambient>0.96 0.08 0.04 1</ambient><diffuse>0.96 0.08 0.04 1</diffuse><specular>0 0 0 1</specular></material>
+        </visual>
+        <visual name="band_2">
+          <pose>0 -0.135 0 0 0 0</pose>
+          <geometry><box><size>0.0125 0.028 0.0125</size></box></geometry>
+          <material><ambient>0.96 0.08 0.04 1</ambient><diffuse>0.96 0.08 0.04 1</diffuse><specular>0 0 0 1</specular></material>
+        </visual>
+        <collision name="extension_collision">
+          <pose>-0.011 -0.175 -0.009 0 0 -1.570796327</pose>
+          <geometry><mesh><uri>autorace_2026/meshes/gate-extension.stl</uri><scale>0.001 0.001 0.001</scale></mesh></geometry>
+        </collision>
+        <visual name="extension">
+          <pose>-0.011 -0.175 -0.009 0 0 -1.570796327</pose>
+          <geometry><mesh><uri>autorace_2026/meshes/gate-extension.stl</uri><scale>0.001 0.001 0.001</scale></mesh></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse><specular>0 0 0 1</specular></material>
+        </visual>
+        <collision name="flag_collision">
+          <pose>0 -0.333 0.060 0 0 0</pose>
+          <geometry><box><size>0.001 0.050 0.120</size></box></geometry>
+        </collision>
+        <visual name="flag">
+          <pose>0 -0.333 0.060 0 0 0</pose>
+          <geometry><box><size>0.001 0.050 0.120</size></box></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse><specular>0 0 0 1</specular></material>
+        </visual>
+        <visual name="flag_front">
+          <pose>0.0007 -0.333 0.060 1.570796327 0 1.570796327</pose>
+          <geometry><plane><normal>0 0 1</normal><size>0.050 0.120</size></plane></geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <pbr><metal>
+              <albedo_map>file://autorace_2026/meshes/flag.png</albedo_map>
+              <metalness>0</metalness><roughness>1</roughness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="flag_back">
+          <pose>-0.0007 -0.333 0.060 1.570796327 0 -1.570796327</pose>
+          <geometry><plane><normal>0 0 1</normal><size>0.050 0.120</size></plane></geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <pbr><metal>
+              <albedo_map>file://autorace_2026/meshes/flag.png</albedo_map>
+              <metalness>0</metalness><roughness>1</roughness>
+            </metal></pbr>
+          </material>
+        </visual>
       </link>
     </model>
   </world>

@@ -55,3 +55,9 @@ drive_course:
     body_rear: 0.213
     body_half_width: 0.11025
     body_margin: 0.018
+
+    # Gate: offsets along the lane, from the centre of the white line.
+    gate_line_width: 0.038
+    gate_line_to_arm: 0.38
+    gate_stop_gap: 0.16      # front edge to the near edge of the line
+    gate_open_frames: 4      # fresh camera frames with the arm upright

@@ -6,10 +6,12 @@ import math
 import subprocess
 
 
-def set_pose(name, x, y, z, yaw=0.):
+def set_pose(name, x, y, z, yaw=0., roll=0.):
     """Move one Gazebo model and verify the response."""
+    orientation = (f'x: {math.sin(roll/2)}, w: {math.cos(roll/2)}' if roll else
+                   f'z: {math.sin(yaw/2)}, w: {math.cos(yaw/2)}')
     pose = (f'name: "{name}", position: {{x: {x}, y: {y}, z: {z}}}, '
-            f'orientation: {{z: {math.sin(yaw/2)}, w: {math.cos(yaw/2)}}}')
+            f'orientation: {{{orientation}}}')
     response = subprocess.run([
         'gz', 'service', '-s', '/world/autorace_2026/set_pose',
         '--reqtype', 'gz.msgs.Pose', '--reptype', 'gz.msgs.Boolean',
@@ -19,14 +21,52 @@ def set_pose(name, x, y, z, yaw=0.):
         raise SystemExit(f'Gazebo did not confirm {name}: {response.stdout}')
 
 
+def wait_for_stop():
+    """Emulate the judge in simulation only. The driver never receives this timer."""
+    import rclpy
+    from rclpy.qos import DurabilityPolicy, QoSProfile
+    from std_msgs.msg import String
+
+    with rclpy.init(args=['--ros-args', '-p', 'use_sim_time:=true']):
+        node = rclpy.create_node('gate_judge')
+        deadline = None
+
+        def on_status(message):
+            nonlocal deadline
+            if message.data == 'gate_waiting' and deadline is None:
+                deadline = node.get_clock().now().nanoseconds + 3_500_000_000
+                node.get_logger().info('Stopped at gate. Lifting boom in 3.5 s')
+
+        status = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        node.create_subscription(String, '/lane/status', on_status, status)
+        try:
+            while rclpy.ok():
+                rclpy.spin_once(node, timeout_sec=.05)
+                if deadline is not None and node.get_clock().now().nanoseconds >= deadline:
+                    return True
+        except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
+            return False
+        finally:
+            node.destroy_node()
+    return False
+
+
 def main():
-    """Choose the first block side or switch the lamps in autorace_2026.sdf."""
+    """Set the block layout, traffic light or boom in autorace_2026.sdf."""
     heights = {'red': .164, 'yellow': .146, 'green': .128}
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('light').add_argument('color', choices=heights)
     commands.add_parser('blocks').add_argument('first', choices=['left', 'right'])
+    commands.add_parser('gate').add_argument('position', choices=['open', 'close', 'auto'])
     args = parser.parse_args()
+    if args.command == 'gate':
+        if args.position == 'auto' and not wait_for_stop():
+            return
+        roll = 0. if args.position == 'close' else -math.pi / 2
+        set_pose('gate_boom', -1.02, -.65, .05, roll=roll)
+        print('Gazebo gate raised' if roll else 'Gazebo gate lowered')
+        return
     if args.command == 'blocks':
         left, right = 1.532, 1.908
         a, b = (left, right) if args.first == 'left' else (right, left)

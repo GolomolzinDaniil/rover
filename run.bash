@@ -8,7 +8,7 @@ export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 export ROS_DOMAIN_ID="${ROVER_SIM_DOMAIN_ID:-73}"
 export GZ_PARTITION="rover_driving_${UID}_${ROS_DOMAIN_ID}"
 
-if [[ ${1:-} == light || ${1:-} == blocks ]]; then
+if [[ ${1:-} == light || ${1:-} == blocks || ${1:-} == gate ]]; then
     exec python3 src/rover_bringup/scripts/track_control.py "$@"
 fi
 
