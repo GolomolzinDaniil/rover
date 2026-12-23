@@ -59,14 +59,21 @@ class LaneDetector:
         # longitudinal tapes. A tape is only 30 mm wide in the ground plane.
         wide = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((1, 27), np.uint8))
         mask = cv2.subtract(mask, wide)
-        count, labels, stats, _ = cv2.connectedComponentsWithStats(mask)
+        # On the final bend diagonally touching finish squares can look like
+        # a long white tape. Separate their corners before measuring length.
+        kernel = np.ones((3, 3), np.uint8)
+        separate = color == 'white' and np.any(cv2.inRange(
+            hsv, tuple(self.p['green_low']), tuple(self.p['green_high'])))
+        components = cv2.erode(mask, kernel) if separate else mask
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(components)
         accepted = np.zeros(count, dtype=np.uint8)
         for i in range(1, count):
             _, top, _, length, area = stats[i]
             if (length >= self.p['min_tape_m'] * self.SCALE
                     and top + length >= self.origin[1] - 100 and area >= 45):
                 accepted[i] = 255
-        return accepted[labels]
+        kept = accepted[labels]
+        return cv2.dilate(kept, kernel) & mask if separate else kept
 
     def detect(self, bgr):
         road = cv2.remap(bgr, self.map, None, cv2.INTER_NEAREST)

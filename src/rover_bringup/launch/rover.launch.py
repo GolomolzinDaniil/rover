@@ -5,8 +5,12 @@ from shlex import quote
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, SetEnvironmentVariable
+from launch.actions import (
+    DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, RegisterEventHandler,
+    SetEnvironmentVariable, TimerAction,
+)
 from launch.conditions import IfCondition
+from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import (
     Command, EnvironmentVariable, IfElseSubstitution, LaunchConfiguration,
@@ -32,9 +36,18 @@ def generate_launch_description():
         else_value=f'--gui-config {quote(str(gui))}',
     )
 
+    spawn = Node(
+        package='ros_gz_sim', executable='create', output='screen',
+        arguments=['-world', 'autorace_2026', '-name', 'robocar', '-topic', 'robot_description',
+                   '-x', LaunchConfiguration('spawn_x'), '-y', LaunchConfiguration('spawn_y'),
+                   '-z', LaunchConfiguration('spawn_z'), '-Y', LaunchConfiguration('spawn_yaw')],
+    )
+
     return LaunchDescription([
         DeclareLaunchArgument('rviz', default_value='false'),
         DeclareLaunchArgument('headless', default_value='false'),
+        DeclareLaunchArgument('auto_green', default_value='true',
+                              description='Switch the simulated lamp 5 s after spawning'),
         DeclareLaunchArgument('drive', default_value='true',
                               description='Publish velocity commands in Gazebo'),
         DeclareLaunchArgument('spawn_x', default_value='-1.42'),
@@ -56,12 +69,16 @@ def generate_launch_description():
              parameters=[{'use_sim_time': True, 'robot_description': description}]),
         Node(package='ros_gz_bridge', executable='parameter_bridge',
              parameters=[{'config_file': str(bringup / 'config' / 'bridge.yaml')}]),
-        Node(package='ros_gz_sim', executable='create', output='screen',
-             arguments=['-world', 'autorace_2026', '-name', 'robocar',
-                        '-topic', 'robot_description',
-                        '-x', LaunchConfiguration('spawn_x'), '-y', LaunchConfiguration('spawn_y'),
-                        '-z', LaunchConfiguration('spawn_z'),
-                        '-Y', LaunchConfiguration('spawn_yaw')]),
+        RegisterEventHandler(OnProcessExit(
+            target_action=spawn,
+            on_exit=[TimerAction(
+                period=5.0,
+                actions=[ExecuteProcess(
+                    cmd=[str(bringup / 'scripts' / 'traffic_light.py'), 'green'], output='screen',
+                )],
+            )],
+        ), condition=IfCondition(LaunchConfiguration('auto_green'))),
+        spawn,
         Node(package='rover_control', executable='drive_course', output='screen',
              parameters=[{
                  'use_sim_time': True,

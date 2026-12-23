@@ -9,6 +9,7 @@ from ament_index_python.packages import get_package_share_directory
 import cv2
 from cv_bridge import CvBridge, CvBridgeError
 from geometry_msgs.msg import TwistStamped
+from nav_msgs.msg import Odometry
 from rcl_interfaces.msg import ParameterDescriptor
 import rclpy
 from rclpy.node import Node
@@ -20,6 +21,8 @@ from std_msgs.msg import Float32, String
 import yaml
 
 from .control import front_range, Steering, stop_reason
+from .markers import Markers, traffic_light
+from .race import Race
 from .vision import LaneDetector
 
 
@@ -42,6 +45,7 @@ class DriveCourse(Node):
                 and all(math.isfinite(v) for v in self.p.values() if isinstance(v, float))):
             raise ValueError('Invalid velocity or watchdog limits')
         self.steering = Steering(self.p)
+        self.race = Race(self.p)
         self.bridge = CvBridge()
         self.calibration = self.detector = None
         self.image_stamp = self.scan_stamp = None
@@ -53,6 +57,7 @@ class DriveCourse(Node):
         self.create_subscription(CameraInfo, '/color/camera_info', self.on_info, sensor)
         self.create_subscription(Image, '/color/image', self.on_image, sensor)
         self.create_subscription(LaserScan, '/scan', self.on_scan, sensor)
+        self.create_subscription(Odometry, '/odom', self.on_odom, sensor)
         self.debug_pub = self.create_publisher(Image, '/lane/debug', sensor)
         self.error_pub = self.create_publisher(Float32, '/lane/error_m', 1)
         status = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -74,6 +79,23 @@ class DriveCourse(Node):
             self.get_logger().error('Require calibrated pinhole camera intrinsics')
             return
         self.detector = LaneDetector(msg.k, msg.d, self.p)
+        self.markers = Markers(self.detector, self.p)
+
+    def on_odom(self, msg):
+        stamp = Time.from_msg(msg.header.stamp).nanoseconds * 1e-9
+        pos = msg.pose.pose.position
+        self.race.odometry(stamp, pos.x, pos.y, msg.twist.twist.linear.x)
+
+    def observe_markers(self, stamp, bgr, road):
+        if self.race.phase == 'waiting':
+            light = traffic_light(bgr, self.p['light_roi'])
+            green, _ = self.markers.acceleration(road)
+            self.race.observe(stamp, light=light, on_green=green)
+        elif self.race.phase == 'sprint':
+            green, distance = self.markers.acceleration(road)
+            self.race.observe(stamp, on_green=green, distance=distance)
+        elif self.race.phase == 'lap' and self.race.travel >= self.p['min_lap_m']:
+            self.race.observe(stamp, distance=self.markers.finish(road))
 
     def on_image(self, msg):
         stamp = Time.from_msg(msg.header.stamp).nanoseconds * 1e-9
@@ -88,6 +110,7 @@ class DriveCourse(Node):
         try:
             bgr = self.bridge.imgmsg_to_cv2(msg, 'bgr8')
             lane = self.detector.detect(bgr)
+            self.observe_markers(stamp, bgr, lane.road)
         except (CvBridgeError, cv2.error, ValueError) as exc:
             self.get_logger().error(str(exc), throttle_duration_sec=2.0)
             return
@@ -95,7 +118,11 @@ class DriveCourse(Node):
         if self.error is not None:
             self.error_pub.publish(Float32(data=self.error))
         if self.debug_pub.get_subscription_count():
-            debug = self.bridge.cv2_to_imgmsg(self.detector.debug(bgr, lane), 'bgr8')
+            display = self.detector.debug(bgr, lane)
+            status = self.state or self.race.phase
+            cv2.putText(display, status, (10, 28), cv2.FONT_HERSHEY_SIMPLEX,
+                        .7, (0, 255, 255), 2)
+            debug = self.bridge.cv2_to_imgmsg(display, 'bgr8')
             debug.header = msg.header
             self.debug_pub.publish(debug)
 
@@ -119,20 +146,27 @@ class DriveCourse(Node):
                              self.error, self.distance, self.p, self.blocked)
         if reason == 'obstacle':
             self.blocked = True
-        if reason:
-            self.steering.reset()
-            self.yaw_rate = None
-            self.publish(0., 0.)
-        else:
+        elif reason is None:
             self.blocked = False
-            if self.yaw_rate is None:
-                self.yaw_rate = self.steering.update(self.error, self.image_stamp)
-            self.publish(self.p['speed'], self.yaw_rate)
-        state = reason or ('tracking' if self.cmd_pub else 'preview')
+        if self.cmd_pub is None:
+            state = 'preview/' + (reason or self.race.light)
+        else:
+            speed, state = self.race.command(now, reason)
+            self.drive(speed)
         if state != self.state:
             self.get_logger().info(state)
             self.state = state
             self.status_pub.publish(String(data=state))
+
+    def drive(self, speed):
+        if not speed:
+            self.steering.reset()
+            self.yaw_rate = None
+            self.publish(0., 0.)
+        else:
+            if self.yaw_rate is None:
+                self.yaw_rate = self.steering.update(self.error, self.image_stamp)
+            self.publish(speed, self.yaw_rate)
 
 
 def main(args=None):

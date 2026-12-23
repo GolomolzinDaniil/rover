@@ -29,3 +29,16 @@ drive_course:
     front_half_angle: 0.52        # rad
     stop_range: 0.35              # m from the lidar
     clear_range: 0.40             # hysteresis after obstacle detection
+
+    # One lap. Distances refer to the drive axle, time is ROS time.
+    green_frames: 3
+    sprint_speed: 0.40        # m/s, Gazebo DiffDrive limit
+    brake_decel: 0.38         # m/s², below the drive limit of 0.50
+    reaction_time: 0.10       # s, allow for sensing and actuator delay
+    hold_seconds: 5.0
+    odom_timeout: 0.20
+    min_lap_m: 12.0           # ignore the start marking until well into the lap
+    finish_margin_m: 0.16     # axle to centre of the chequered strip
+    green_low: [45, 80, 55]   # green pavement (HSV)
+    green_high: [95, 255, 255]
+    light_roi: [0.04, 0.10, 0.96, 0.46]  # left, top, right, bottom / image size
