@@ -74,7 +74,7 @@ def test_alternating_blocks(side, drift):
             if slalom.done:
                 break
         check_clearance(pose, centres)
-        speed, rate = .1, 0.
+        speed, rate = PARAMS['speed'], 0.
         if slalom.active:
             speed, rate, state = slalom.command(odom)
             states.add(state)

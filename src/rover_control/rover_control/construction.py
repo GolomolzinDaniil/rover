@@ -78,11 +78,13 @@ class Slalom:
     def __init__(self, params):
         self.p = params
         self.pitch = params['block_pitch']
+        self.yaw_limit = min(params['max_yaw_rate'], params['slalom_max_yaw_rate'])
         self.samples = deque(maxlen=5)
         self.origin = None
         self.hazard = None
         self.done = False
-        if not (0 < params['slalom_speed'] <= .08 and self.pitch > params['block_length'] > 0
+        if not (0 < params['slalom_speed'] <= .08 and self.yaw_limit > 0
+                and self.pitch > params['block_length'] > 0
                 and 0 < params['block_width'] < 2 * params['block_offset']
                 and 0 < params['slalom_offset'] < params['half_lane_m']
                 and min(params[key] for key in ('body_margin', 'body_front', 'body_rear',
@@ -190,7 +192,7 @@ class Slalom:
         x, y, heading = self.local(pose)
         curvature = self.curvature(x, y, heading)
         speed = min(self.p['speed'], self.p['slalom_speed'],
-                    self.p['max_yaw_rate'] / max(abs(curvature), .001))
+                    self.yaw_limit / max(abs(curvature), .001))
         index = min(2, max(0, round(x / self.pitch)))
         direction = 'right' if self.boxes[index, 1] > 0 else 'left'
         return speed, speed * curvature, f'block_{index + 1}_{direction}'

@@ -92,10 +92,10 @@ def test_watchdog_and_obstacle_hysteresis():
 def test_integrator_uses_camera_time_and_does_not_wind_up():
     steering = Steering(dict(PARAMS, ki=1.))
     for i in range(20):
-        assert steering.update(.25, .1 * i) == pytest.approx(.30)
+        assert steering.update(.25, .1 * i) == pytest.approx(PARAMS['max_yaw_rate'])
     assert steering.update(0., 2.) == pytest.approx(0.)
     steering.update(.05, 2.1)
-    assert steering.update(.05, 2.3) == pytest.approx(.115)
+    assert steering.update(.05, 2.3) == pytest.approx(PARAMS['kp'] * .05 + .015)
     assert steering.update(0., 3.) == pytest.approx(0.)
 
 
@@ -104,4 +104,4 @@ def test_derivative_does_not_kick_after_reset():
     steering.update(.05, 2.)
     assert steering.update(0., 2.1) < 0
     steering.reset()
-    assert steering.update(.05, 2.2) == pytest.approx(.1)
+    assert steering.update(.05, 2.2) == pytest.approx(PARAMS['kp'] * .05)

@@ -211,6 +211,8 @@ class DriveCourse(Node):
             state = 'preview/' + (reason or self.race.light)
         else:
             speed, state = self.race.command(now, reason)
+            if state.startswith('finish') and state != self.state:
+                detail = f'axle_offset={self.race.axle_offset:+.3f}m'
             if state == 'lap' and not self.slalom.active:
                 speed, state = self.gate.command(
                     speed, self.race.travel, self.race.velocity, self.race.odom_stamp)

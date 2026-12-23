@@ -29,6 +29,7 @@ class Race:
         self.velocity = 0.
         self.targets = deque(maxlen=5)
         self.still_since = None
+        self.finish_stop_stamp = None
         self.on_green = False
 
     def odometry(self, stamp, x, y, velocity):
@@ -54,6 +55,8 @@ class Race:
 
     def observe(self, stamp, light='unknown', on_green=False, distance=None):
         """Consume each frame once, even though the command timer is faster."""
+        if self.phase not in ('waiting', 'sprint', 'lap'):
+            return
         if self.phase == 'waiting':
             if (self.last_frame is None
                     or not 0 < stamp - self.last_frame <= self.p['camera_timeout']):
@@ -75,6 +78,11 @@ class Race:
             self.targets.clear()
         self.targets.append(target)
 
+    @property
+    def axle_offset(self):
+        """Signed axle position relative to the current marker, positive beyond it."""
+        return self.travel - median(self.targets)
+
     def command(self, now, blocked):
         """Return target speed and status. A safety stop never advances the start."""
         if self.phase == 'finished':
@@ -83,6 +91,11 @@ class Race:
             self.still_since = None
             self.green_count = 0
             return 0., blocked or 'stale_odom'
+        if self.phase == 'finish_stopping':
+            # Sending zero is not proof that the wheels have stopped.
+            if self.odom_stamp > self.finish_stop_stamp and abs(self.velocity) <= .01:
+                self.phase = 'finished'
+            return 0., self.phase
         if blocked:
             self.green_count = 0
             return 0., blocked
@@ -107,20 +120,30 @@ class Race:
                 return 0., 'missing_brake_zone'
             return self.p['sprint_speed'], 'sprint'
 
-        finishing = self.phase == 'lap'
-        remaining = median(self.targets) - self.travel
+        finishing = self.phase in ('lap', 'finish_crossed')
+        remaining = -self.axle_offset
         if finishing:
-            remaining -= self.p['finish_margin_m']
+            # Camera distances and odometry both refer to the drive axle.
+            # Keep following the lane after the strip disappears underneath it.
+            if remaining <= 0:
+                self.phase = 'finish_crossed'
+            remaining += self.p['finish_margin_m']
         if remaining <= .015:
-            if not finishing and remaining < -.08:
-                return 0., 'brake_zone_overrun'
-            self.phase = 'finished' if finishing else 'holding'
+            if finishing:
+                self.phase = 'finish_stopping'
+                self.finish_stop_stamp = self.odom_stamp
+            else:
+                if remaining < -.08:
+                    return 0., 'brake_zone_overrun'
+                self.phase = 'holding'
             return 0., self.phase
 
         # Solve v²/(2a) + v*t_latency = remaining. The drive limits acceleration.
         decel = self.p['brake_decel']
         delay = decel * self.p['reaction_time']
         limit = math.sqrt(delay**2 + 2 * decel * remaining) - delay
-        speed = self.p['speed' if finishing else 'sprint_speed']
-        status = 'finishing' if finishing else ('braking' if limit < speed else 'sprint')
-        return min(speed, limit), status
+        if finishing:
+            status = 'finish_crossed' if self.phase == 'finish_crossed' else 'finishing'
+            return min(self.p['speed'], limit), status
+        speed = self.p['sprint_speed']
+        return min(speed, limit), 'braking' if limit < speed else 'sprint'
