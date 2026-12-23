@@ -1,12 +1,11 @@
 """Stop-line geometry, boom recognition and interlocks at the crossing."""
 
 from pathlib import Path
-from types import SimpleNamespace
 
 import cv2
 import numpy as np
 import pytest
-from rover_control.gate import Gate, gate_clearance, GateDetector
+from rover_control.gate import Gate, GateDetector
 from rover_control.vision import LaneDetector
 import yaml
 
@@ -15,47 +14,43 @@ ROOT = Path(__file__).resolve().parent.parent
 PARAMS = yaml.safe_load((ROOT / 'config/lane.yaml').read_text())['drive_course']['ros__parameters']
 K = [203.86246, 0, 320, 0, 203.86248, 240, 0, 0, 1]
 LANE = LaneDetector(K, [0.] * 5, PARAMS)
-DETECTOR = GateDetector(LANE, K, [0.] * 5, PARAMS)
-RED = (38, 38, 220)
+DETECTOR = GateDetector(LANE, PARAMS)
 
 
-def gate_scan(angle):
-    # Forward returns from Gazebo GpuRays, 630 mm from the axle to the boom.
-    ranges = np.full(720, np.inf)
-    if angle == 0:
-        ranges[12:20] = [.7635, .7642, .7649, .7656, .7672, .7681, .7690, .7699]
-    elif angle == 60:
-        ranges[693:696] = [.7738, .7725, .7774]
-    elif angle == 90:
-        ranges[685:687] = [.7891, .7967]
-    return SimpleNamespace(ranges=ranges, angle_min=-np.pi, angle_increment=2*np.pi/719,
-                           range_min=.05, range_max=12.)
+def frame(angle):
+    return cv2.imread(str(ROOT / 'test' / 'frames' / f'gate_{angle}.png'))
 
 
-@pytest.mark.parametrize('angle, arm, clearance', [
-    (0, 'closed', 'flag'), (60, 'unknown', 'clear'), (90, 'open', 'clear')])
-def test_gazebo_gate_at_stop(angle, arm, clearance):
-    # OGRE2 renders of autorace_2026.sdf. The shaded white shaft is V=131.
-    bgr = cv2.imread(str(ROOT / 'test' / 'frames' / f'gate_{angle}.png'))
-    assert DETECTOR.arm(bgr, .63) == arm
-    assert gate_clearance(gate_scan(angle), .63, PARAMS) == clearance
+@pytest.mark.parametrize('angle, arm', [(0, 'closed'), (60, 'unknown'), (90, 'open')])
+def test_gazebo_gate_at_stop(angle, arm):
+    bgr = frame(angle)
+    assert DETECTOR.arm(bgr) == arm
     assert DETECTOR.stop_line(LANE.detect(bgr).road) == pytest.approx(.25, abs=.005)
 
 
-def test_lidar_rejects_missing_beams_and_objects_beyond_normal_stop_range():
-    scan = gate_scan(90)
-    scan.ranges[2] = np.nan
-    assert gate_clearance(scan, .63, PARAMS) == 'unknown'
-    scan.ranges[2] = .58
-    assert gate_clearance(scan, .63, PARAMS) == 'blocked'
+def test_visible_flag_before_the_line_is_in_range_does_not_start_braking():
+    # At 1.23 m the closest forward laser return is the traffic light on
+    # the adjoining lane. Its range used to give a fictitious stop line.
+    gate = Gate(PARAMS)
+    bgr = frame('far')
+    road = LANE.detect(bgr).road
+    assert DETECTOR.arm(bgr) == 'closed'
+    assert DETECTOR.stop_line(road) is None
+    for i in range(6):
+        gate.observe_image(DETECTOR, i*.1, 14. + i*.01, bgr, road)
+        assert gate.command(.1, 14. + i*.01, .1, i*.1) == (.1, 'lap')
+    assert not gate.lines
 
 
-def test_raised_flag_confirms_lift_if_upper_band_is_obscured():
-    bgr = cv2.imread(str(ROOT / 'test' / 'frames' / 'gate_90.png'))
-    bgr[150:180] = 0
-    assert DETECTOR.arm(bgr, .63) == 'open'
-    bgr[:150] = 0
-    assert DETECTOR.arm(bgr, .63) == 'unknown'
+def test_ignore_pole_and_require_an_intact_clear_crop():
+    bgr = frame(90)
+    x0, y0, x1, y1 = DETECTOR.flag_box(640, 480)
+    bgr[:, 390:] = 0  # No visible pole or raised flag.
+    assert DETECTOR.arm(bgr) == 'open'
+    bgr[y0:y1, x0:x1] = 0
+    assert DETECTOR.arm(bgr) == 'unknown'
+    bgr[y0:y1, x0:x1] = 255
+    assert DETECTOR.arm(bgr) == 'unknown'
 
 
 def test_transverse_line_distance():
@@ -72,49 +67,28 @@ def test_transverse_line_distance():
 def test_no_gate_in_other_camera_frames(name):
     bgr = cv2.imread(str(ROOT / 'test' / 'frames' / (name + '.png')))
     assert DETECTOR.stop_line(LANE.detect(bgr).road) is None
-    assert DETECTOR.flag_line(bgr, .77) is None
 
 
-@pytest.mark.parametrize('shift', [-20, 0, 20])
-def test_positive_evidence_of_open_arm(shift):
-    # Camera view of the shaft at 63 cm, with a small lateral displacement.
-    bgr = np.zeros((480, 640, 3), np.uint8)
-    assert DETECTOR.arm(bgr, .63) == 'unknown'
-    x = 403 + shift
-    cv2.line(bgr, (x-1, 219), (x+3, 155), (240, 240, 240), 4)
-    bgr[196:208, x-2:x+3] = RED
-    assert DETECTOR.arm(bgr, .63) == 'unknown'
-    bgr[161:173, x-15:x-10] = RED
-    assert DETECTOR.arm(bgr, .63) == 'unknown'
-    bgr[161:173, x+1:x+6] = RED
-    assert DETECTOR.arm(bgr, .63) == 'open'
-    # A horizontal arm in the lane takes precedence over a striped pole.
-    bgr[216:222, 347:359] = RED
-    assert DETECTOR.arm(bgr, .63) == 'closed'
+@pytest.mark.parametrize('shift', [-22, 0, 22])
+def test_flag_shift_and_image_resolution(shift):
+    image = np.roll(frame(0), shift, axis=1)
+    assert DETECTOR.arm(image) == 'closed'
+    assert DETECTOR.arm(cv2.resize(image, (320, 240))) == 'closed'
 
 
-def test_flag_needs_both_lidar_and_stripes():
-    bgr = np.zeros((480, 640, 3), np.uint8)
-    bgr[174:219, 271:290] = 240
-    assert DETECTOR.flag_line(bgr, .77) is None
-    for row in range(175, 218, 9):
-        bgr[row:row+4, 271:290] = RED
-    assert DETECTOR.arm(bgr, .63) == 'closed'
-    assert DETECTOR.flag_line(bgr, None) is None
-    assert DETECTOR.flag_line(bgr, .77) == pytest.approx(.25, abs=.015)
-
-
-def stopped_gate():
+def stopped_gate(arm='closed'):
     gate = Gate(PARAMS)
     for i in range(3):
-        gate.observe(i * .1, 14. + .01*i, .5 - .01*i, 'closed')
+        gate.observe(i * .1, 14. + .01*i, .5 - .01*i, arm)
     assert gate.command(.1, 14.1, .1, 1.) == (.1, 'gate_approach')
-    # The stripe drops out. Track the same stop using the axle displacement.
-    gate.observe(2., 14.25, None, 'closed')
-    assert gate.command(.1, 14.25, .08, 2.) == (0., 'gate_stopping')
-    assert gate.command(.1, 14.25, 0., 2.) == (0., 'gate_stopping')
-    assert gate.command(.1, 14.25, 0., 2.1) == (0., 'gate_waiting')
-    gap = .25 - PARAMS['body_front'] - PARAMS['gate_line_width']/2
+    # Losing sight of the line near the bumper must not lose the stop.
+    gate.observe(2., 14.25, None, arm)
+    assert gate.command(.1, 14.25, .1, 2.) == (.1, 'gate_approach')
+    assert gate.command(.1, 14.31, .08, 2.6) == (0., 'gate_stopping')
+    assert gate.command(.1, 14.31, 0., 2.6) == (0., 'gate_stopping')
+    status = 'gate_waiting' if arm == 'closed' else 'gate_verifying'
+    assert gate.command(.1, 14.31, 0., 2.7) == (0., status)
+    gap = .19 - PARAMS['body_front'] - PARAMS['gate_line_width']/2
     assert gap == pytest.approx(PARAMS['gate_stop_gap'], abs=.012)
     return gate
 
@@ -123,35 +97,25 @@ def test_no_release_by_timer_missing_arm_or_stale_images():
     gate = stopped_gate()
     for t, arm in [(12., 'closed'), (20., 'unknown'), (20.1, 'open'), (20.2, 'open'),
                    (20.3, 'open'), (21., 'open'), (21.1, 'unknown'), (21.2, 'open')]:
-        gate.observe_scan(t, 14.25, gate_scan(90))
-        gate.observe(t, 14.25, None, arm)
+        gate.observe(t, 14.31, None, arm)
         for _ in range(5):
-            assert gate.command(.1, 14.25, 0., t)[0] == 0.
+            assert gate.command(.1, 14.31, 0., t)[0] == 0.
 
 
-def test_both_sensors_must_confirm_and_lidar_can_stop_crossing():
-    gate = stopped_gate()
-    for i in range(6):
-        t = 3. + .1*i
-        gate.observe(t, 14.25, None, 'open')
-        gate.observe_scan(t, 14.25, gate_scan(0))
-        assert gate.command(.1, 14.25, 0., t)[0] == 0.
-    gate.observe_scan(3.6, 14.25, gate_scan(90))
-    gate.observe_scan(3.6, 14.25, gate_scan(90))
-    assert gate.command(.1, 14.25, 0., 3.6)[0] == 0.
-    gate.observe_scan(3.7, 14.25, gate_scan(90))
-    assert gate.command(.1, 14.25, 0., 3.7) == (.1, 'gate_passing')
-    gate.observe_scan(3.8, 14.26, gate_scan(0))
-    assert gate.command(.1, 14.26, .1, 3.8) == (0., 'gate_stopping')
+def test_clear_crop_alone_does_not_prove_flag_disappeared():
+    gate = stopped_gate('unknown')
+    for i in range(10):
+        gate.observe(3. + .1*i, 14.31, None, 'open')
+        assert gate.command(.1, 14.31, 0., 3. + .1*i)[0] == 0.
 
 
 def test_reclose_and_resume_then_clear_rear():
     gate = stopped_gate()
-    for start, travel in [(3., 14.25), (5., 14.35)]:
+    for start, travel in [(3., 14.31), (5., 14.35)]:
         for i in range(PARAMS['gate_open_frames']):
             t = start + i*.1
-            gate.observe_scan(t, travel, gate_scan(90))
-            gate.observe(t, travel, None, 'open')
+            bgr = frame(90)
+            gate.observe_image(DETECTOR, t, travel, bgr, LANE.detect(bgr).road)
             speed, status = gate.command(.1, travel, 0., t)
             if i < PARAMS['gate_open_frames'] - 1:
                 assert speed == 0.

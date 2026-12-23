@@ -59,5 +59,6 @@ drive_course:
     # Gate: offsets along the lane, from the centre of the white line.
     gate_line_width: 0.038
     gate_line_to_arm: 0.38
-    gate_stop_gap: 0.16      # front edge to the near edge of the line
-    gate_open_frames: 4      # fresh camera frames with the arm upright
+    gate_stop_gap: 0.10      # front edge to the near edge of the line
+    gate_flag_roi: [0.30, 0.30, 0.55, 0.51]  # left, top, right, bottom / image size
+    gate_open_frames: 4      # consecutive clear images after seeing the lowered flag

@@ -1,4 +1,4 @@
-"""Stop-line measurement, positive boom recognition and gate crossing."""
+"""Measure the white stop line and watch the lowered flag in the camera."""
 
 from collections import deque
 import math
@@ -8,47 +8,17 @@ import cv2
 import numpy as np
 
 
-def gate_clearance(scan, distance, params):
-    """Check the lane through the boom, including the flag above the low arm."""
-    ranges = np.asarray(scan.ranges, dtype=float)
-    step = scan.angle_increment
-    if not ranges.size or not math.isfinite(step) or not step:
-        return 'unknown'
-    angles = scan.angle_min + params['laser_yaw'] + np.arange(ranges.size) * step
-    forward, left = np.cos(angles), np.sin(angles)
-    width = params['body_half_width'] + params['body_margin']
-    depth = distance - params['laser_x']
-    # Require coverage across the car at the gate. +inf is a clear ray,
-    # whereas a hole in the scan must not be mistaken for a raised flag.
-    half_angle = math.atan2(width, depth)
-    centre = forward >= math.cos(half_angle)
-    valid = (ranges >= scan.range_min) & (ranges <= scan.range_max)
-    if (scan.range_max < depth + .10 or centre.sum() < max(4, 2*half_angle/abs(step) - 2)
-            or not (valid | np.isposinf(ranges))[centre].all()):
-        return 'unknown'
-    x = ranges[valid] * forward[valid] + params['laser_x']
-    y = ranges[valid] * left[valid]
-    # The 50 mm wide flag can be slightly outside the wheel tracks if the
-    # robot stopped at an angle. The upright 12 mm shaft is off to the side.
-    flag = y[(abs(x - distance) < .06) & (abs(y) < .20)]
-    if flag.size >= 3 and np.ptp(flag) >= .025:
-        return 'flag'
-    if np.any((x > 0) & (x <= distance + .08) & (abs(y) <= width)):
-        return 'blocked'
-    return 'clear'
-
-
 class GateDetector:
-    """Inspect the road plane for paint and a separate vertical plane for the arm."""
+    """Measure paint on the ground and inspect a crop of the original camera frame."""
 
-    def __init__(self, detector, k, distortion, params):
+    def __init__(self, detector, params):
         self.p = params
         self.cx, self.cy = detector.origin
         self.scale = detector.SCALE
-        self.k = np.asarray(k, float).reshape(3, 3)
-        self.distortion = np.asarray(distortion, float)
-        # Sample the barrier every 5 mm, left to right and bottom to top.
-        self.y, self.z = np.meshgrid(np.arange(90, -91, -1) / 200, np.arange(88) / 200)
+        self.roi = np.asarray(params['gate_flag_roi'], float)
+        left, top, right, bottom = self.roi
+        if not (0 <= left < right <= 1 and 0 <= top < bottom <= 1):
+            raise ValueError('Invalid gate_flag_roi')
 
     def stop_line(self, road):
         """Measure a transverse white stripe crossing the central 24 cm of the lane."""
@@ -73,87 +43,35 @@ class GateDetector:
                 return float((self.cy - intercept - slope*r) / self.scale)
         return None
 
-    def _bands(self, bgr, distance):
-        cx, cy, height = self.p['camera_xyz']
-        pitch = self.p['camera_pitch']
-        c, s = math.cos(pitch), math.sin(pitch)
-        x = distance - cx
-        dz = height - self.z
-        if self.distortion.any():
-            optical = np.stack((cy - self.y, dz*c - x*s, x*c + dz*s), axis=-1)
-            uv, _ = cv2.projectPoints(optical.reshape(-1, 3), np.zeros(3), np.zeros(3),
-                                      self.k, self.distortion)
-            mapping = uv.reshape(*self.z.shape, 2).astype(np.float32)
-            plane = cv2.remap(bgr, mapping, None, cv2.INTER_NEAREST)
-        else:
-            # Gazebo pinhole camera. Avoid building a full projection Jacobian
-            # on each frame, especially when the simulation is falling behind.
-            depth = np.maximum(x*c + dz*s, .001)
-            u = self.k[0, 2] + self.k[0, 0] * (cy - self.y) / depth
-            v = self.k[1, 2] + self.k[1, 1] * (dz*c - x*s) / depth
-            plane = cv2.remap(bgr, u.astype(np.float32), v.astype(np.float32),
-                              cv2.INTER_NEAREST)
-        hue, sat, value = cv2.split(cv2.cvtColor(plane, cv2.COLOR_BGR2HSV))
-        red = ((hue <= 12) | (hue >= 168)) & (sat >= 85) & (value >= 90)
-        # In the shade the Gazebo shaft is grey (V ~131). Require low
-        # saturation for these darker pixels to distinguish them from sky.
-        white = ((sat < 80) & (value > 160)) | ((sat < 30) & (value >= 105))
-        return red, white
+    def flag_box(self, width, height):
+        """Return the lowered flag's search rectangle at camera or debug resolution."""
+        return np.rint(self.roi * [width, height, width, height]).astype(int)
 
-    def flag_line(self, bgr, front_range):
-        """Back up faded paint with a lidar return confirmed by a striped flag."""
-        if front_range is None:
-            return None
-        # Only the flag reaches the scan plane. Near the centre of the lane
-        # the slant range to it exceeds the longitudinal depth by about 1 cm.
-        distance = front_range + self.p['laser_x']
-        if not .50 < distance < .90:
-            return None
-        red, white = self._bands(bgr, distance)
-        central = abs(self.y[0]) < .20
-        stripes = red[10:35, central]
-        runs = (stripes[1:] & ~stripes[:-1]).sum(axis=0)
-        if np.count_nonzero((runs >= 3) & (white[10:35, central].sum(axis=0) >= 5)) >= 4:
-            return distance - self.p['gate_line_to_arm']
-        return None
-
-    def arm(self, bgr, distance):
-        """Classify the arm at the expected depth using its red and white bands."""
-        if distance <= self.p['camera_xyz'][0] + .02:
-            return 'unknown'
-        red, white = self._bands(bgr, distance)
-        # A lowered boom crosses the driving corridor at Z=50 mm. The striped
-        # flag at its tip can also be visible when the thin arm is hard to see.
-        corridor = abs(self.y[0]) <= self.p['body_half_width'] + self.p['body_margin']
-        if np.count_nonzero(red[4:34, corridor]) >= 5:
+    def arm(self, bgr):
+        """Track the striped flag, ignoring the roadside post outside the crop."""
+        h, w = bgr.shape[:2]
+        left, top, right, bottom = self.flag_box(w, h)
+        # Include space above the crop to veto a flag still swinging across
+        # the lane. The standing pole and raised flag are farther to the right.
+        end = min(w, right + round(.04*w))
+        hue, sat, value = cv2.split(cv2.cvtColor(bgr[:bottom, left:end], cv2.COLOR_BGR2HSV))
+        red = ((hue <= 12) | (hue >= 168)) & (sat >= 85) & (value >= 85)
+        flag = red[top:, :right-left]
+        runs = (flag[1:] & ~flag[:-1]).sum(axis=0)
+        if np.count_nonzero(runs >= 3) >= max(3, round(.008*w)):
             return 'closed'
-        # A raised boom has two red bands at roughly 95 and 185 mm above
-        # ground, on the same vertical white shaft beside the lane.
-        lower = red[14:25].sum(axis=0)
-        upper = red[31:44].sum(axis=0)
-        shaft = white[24:32].sum(axis=0)
-        aligned = (lower >= 2) & (upper >= 2) & (shaft >= 3)
-        if np.count_nonzero(aligned & (abs(self.y[0]) > .14)) >= 2:
-            return 'open'
-        # At full lift the flag rotates 90 degrees. Its five stripes now run
-        # across the image at Z ~383 mm, extending outwards from the shaft.
-        # Use this larger target when a narrow shaft band is lost in shadow.
-        for sign in (-1, 1):
-            lateral = sign * self.y[0]
-            base = lateral[(lower >= 2) & (lateral > .14)]
-            if not base.size:
-                continue
-            outside = lateral >= np.median(base) - .01
-            stripes = red[69:85, outside]
-            runs = (stripes[:, 1:] & ~stripes[:, :-1]).sum(axis=1)
-            gaps = white[69:85, outside].sum(axis=1)
-            if np.count_nonzero((runs >= 4) & (gaps >= 5)) >= 3:
-                return 'open'
-        return 'unknown'
+        # Residual red, including a partially lifted flag, is inconclusive.
+        # A black or washed-out crop is not evidence of an empty lane.
+        patch = value[top:, :right-left]
+        if (np.count_nonzero(flag) >= max(3, flag.size * .001)
+                or np.count_nonzero(red[:top]) >= max(5, red[:top].size * .002)
+                or patch.std() < 10 or np.mean(patch < 15) > .25):
+            return 'unknown'
+        return 'open'
 
 
 class Gate:
-    """Brake before the line and resume only on fresh evidence of a raised arm."""
+    """Stop at the painted line and wait for the previously seen flag to leave."""
 
     def __init__(self, params):
         self.p = params
@@ -165,9 +83,7 @@ class Gate:
         self.lines = deque(maxlen=5)
         self.phase = 'search'
         self.arm = 'unknown'
-        self.clearance = 'unknown'
-        self.clear_count = 0
-        self.last_scan = None
+        self.seen_closed = False
         self.open_count = 0
         self.last_frame = None
         self.stop_stamp = None
@@ -177,33 +93,13 @@ class Gate:
         return median(self.lines) - travel + self.p['gate_line_to_arm']
 
     def reset_confirmation(self):
-        """Require new confirmation before release, preserving the last scan result."""
-        self.open_count = self.clear_count = 0
+        """Require consecutive fresh images again after an interruption."""
+        self.open_count = 0
 
-    def observe_scan(self, stamp, travel, scan):
-        """Count independent scans only after the stop has been confirmed."""
-        if self.phase in ('search', 'done'):
-            return
-        if self.last_scan is not None:
-            if stamp <= self.last_scan:
-                return
-            if stamp - self.last_scan > self.p['scan_timeout']:
-                self.clear_count = 0
-        self.last_scan = stamp
-        self.clearance = gate_clearance(scan, self.distance(travel), self.p)
-        if self.phase == 'waiting' and stamp > self.stop_stamp and self.clearance == 'clear':
-            self.clear_count += 1
-        else:
-            self.clear_count = 0
-
-    def observe_image(self, detector, stamp, travel, bgr, road, front_range):
-        """Locate the gate in the road image, then inspect the arm in the raw frame."""
+    def observe_image(self, detector, stamp, travel, bgr, road):
+        """Only the paint determines stopping distance. A side object can be closer."""
         line = detector.stop_line(road) if self.phase in ('search', 'approach') else None
-        if line is None and self.phase == 'search':
-            line = detector.flag_line(bgr, front_range)
-        arm = 'unknown'
-        if self.lines:
-            arm = detector.arm(bgr, self.distance(travel))
+        arm = detector.arm(bgr) if self.lines or line is not None else 'unknown'
         self.observe(stamp, travel, line, arm)
 
     def observe(self, stamp, travel, line, arm):
@@ -230,7 +126,10 @@ class Gate:
             if len(self.lines) >= 3:
                 self.phase = 'approach'
         self.arm = arm
-        if self.phase == 'waiting' and arm == 'open' and stamp > self.stop_stamp:
+        if self.phase in ('approach', 'stopping', 'waiting') and arm == 'closed':
+            self.seen_closed = True
+        if (self.phase == 'waiting' and self.seen_closed and arm == 'open'
+                and stamp > self.stop_stamp):
             self.open_count += 1
         else:
             self.open_count = 0
@@ -255,17 +154,15 @@ class Gate:
             self.stop_stamp = odom_stamp
             self.phase = 'waiting'
         if self.phase == 'waiting':
-            if self.open_count < self.p['gate_open_frames'] or self.clear_count < 2:
-                closed = self.arm == 'closed' or (
-                    self.arm == 'unknown' and self.clearance == 'flag')
-                return 0., 'gate_waiting' if closed else 'gate_verifying'
+            if self.open_count < self.p['gate_open_frames']:
+                return 0., 'gate_waiting' if self.arm == 'closed' else 'gate_verifying'
             self.phase = 'passing'
         if distance < -self.p['body_rear'] - .04:
             self.phase = 'done'
             return speed, 'lap'
-        # The raised shaft leaves the camera's field of view at close range.
-        if ((distance > .32 and self.arm != 'open')
-                or (distance > .10 and (self.arm == 'closed' or self.clearance != 'clear'))):
+        # The flag crop moves out of view during passage. A returning
+        # striped flag ahead still cancels the crossing.
+        if distance > .10 and self.arm == 'closed':
             self.phase = 'stopping'
             self.stop_stamp = odom_stamp
             self.reset_confirmation()
