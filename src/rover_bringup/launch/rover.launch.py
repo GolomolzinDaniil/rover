@@ -2,21 +2,37 @@
 
 from pathlib import Path
 from shlex import quote
+import xml.etree.ElementTree as ET
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (
-    DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, RegisterEventHandler,
-    SetEnvironmentVariable, TimerAction,
+    DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, OpaqueFunction,
+    RegisterEventHandler, SetEnvironmentVariable, SetLaunchConfiguration, TimerAction,
 )
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.logging import launch_config
 from launch.substitutions import (
     Command, EnvironmentVariable, IfElseSubstitution, LaunchConfiguration,
 )
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+
+
+def select_world(context, world):
+    """Place the marker before starting Gazebo, independently of service discovery."""
+    if LaunchConfiguration('parking').perform(context) == 'right':
+        tree = ET.parse(world)
+        pose = tree.find("./world/model[@name='parking_marker']/pose")
+        if pose is None:
+            raise RuntimeError(f'Missing parking_marker pose in {world}')
+        pose.text = '-0.68 0.87 0 0 0 0'
+        # Keep the installed world intact and isolate concurrent launches.
+        world = Path(launch_config.log_dir) / world.name
+        tree.write(world, encoding='utf-8', xml_declaration=True)
+    return [SetLaunchConfiguration('track_world_path', quote(str(world)))]
 
 
 def generate_launch_description():
@@ -46,6 +62,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('rviz', default_value='false'),
         DeclareLaunchArgument('headless', default_value='false'),
+        DeclareLaunchArgument('parking', default_value='left', choices=['left', 'right'],
+                              description='Occupied parking bay viewed from the lane'),
         DeclareLaunchArgument('auto_gate', default_value='true',
                               description='Raise the Gazebo gate 3.5 s after the rover stops'),
         DeclareLaunchArgument('auto_green', default_value='true',
@@ -60,10 +78,11 @@ def generate_launch_description():
             str(world.parent), ':', str(model.parent), ':',
             EnvironmentVariable('GZ_SIM_RESOURCE_PATH', default_value=''),
         ]),
+        OpaqueFunction(function=select_world, args=[world]),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(str(sim / 'launch' / 'gz_sim.launch.py')),
             launch_arguments={
-                'gz_args': ['-r ', display_args, ' ', quote(str(world))],
+                'gz_args': ['-r ', display_args, ' ', LaunchConfiguration('track_world_path')],
                 'on_exit_shutdown': 'true',
             }.items(),
         ),

@@ -3,6 +3,7 @@
 
 import argparse
 import math
+import os
 import subprocess
 
 
@@ -12,13 +13,27 @@ def set_pose(name, x, y, z, yaw=0., roll=0.):
                    f'z: {math.sin(yaw/2)}, w: {math.cos(yaw/2)}')
     pose = (f'name: "{name}", position: {{x: {x}, y: {y}, z: {z}}}, '
             f'orientation: {{{orientation}}}')
-    response = subprocess.run([
-        'gz', 'service', '-s', '/world/autorace_2026/set_pose',
-        '--reqtype', 'gz.msgs.Pose', '--reptype', 'gz.msgs.Boolean',
-        '--timeout', '3000', '--req', pose,
-    ], check=True, text=True, stdout=subprocess.PIPE)
-    if 'data: true' not in response.stdout:
-        raise SystemExit(f'Gazebo did not confirm {name}: {response.stdout}')
+    service = '/world/autorace_2026/set_pose'
+    # Setting an absolute pose is idempotent. Retry once during world startup.
+    for timeout in ('3000', '5000'):
+        response = subprocess.run([
+            'gz', 'service', '-s', service,
+            '--reqtype', 'gz.msgs.Pose', '--reptype', 'gz.msgs.Boolean',
+            '--timeout', timeout, '--req', pose,
+        ], text=True, capture_output=True)
+        if response.returncode == 0 and 'data: true' in response.stdout:
+            return
+        error = (response.stderr or response.stdout).strip()
+        if 'data: false' in response.stdout:
+            raise SystemExit(f'Gazebo отклонил перемещение модели {name}.')
+        if error and 'timed out' not in error.lower():
+            break
+    partition = os.environ.get('GZ_PARTITION', 'default')
+    raise SystemExit(
+        f'Нет подтверждения от {service} для {name} (GZ_PARTITION={partition}).\n'
+        f'{error or "Пустой ответ Gazebo"}\n'
+        'Запустите симуляцию через ./run.bash и дождитесь появления робота. '
+        'Проверьте, что ROVER_SIM_DOMAIN_ID одинаков в обоих терминалах.')
 
 
 def wait_for_stop():
@@ -52,14 +67,24 @@ def wait_for_stop():
 
 
 def main():
-    """Set the block layout, traffic light or boom in autorace_2026.sdf."""
+    """Set the block layout, parking marker, traffic light or boom in Gazebo."""
     heights = {'red': .164, 'yellow': .146, 'green': .128}
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('light').add_argument('color', choices=heights)
     commands.add_parser('blocks').add_argument('first', choices=['left', 'right'])
+    commands.add_parser('parking').add_argument('occupied', choices=['left', 'right'])
     commands.add_parser('gate').add_argument('position', choices=['open', 'close', 'auto'])
     args = parser.parse_args()
+    if args.command == 'parking':
+        try:
+            set_pose('parking_marker', -1.22 if args.occupied == 'left' else -.68, .87, 0.)
+        except SystemExit as exc:
+            raise SystemExit(
+                f'{exc}\nДля выбора клетки при запуске используйте '
+                f'./run.bash parking:={args.occupied}') from None
+        print(f'Gazebo occupied parking bay: {args.occupied}')
+        return
     if args.command == 'gate':
         if args.position == 'auto' and not wait_for_stop():
             return

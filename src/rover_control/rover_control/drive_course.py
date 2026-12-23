@@ -24,6 +24,7 @@ from .construction import Slalom
 from .control import front_range, Steering, stop_reason
 from .gate import Gate, GateDetector
 from .markers import Markers, traffic_light
+from .parking import Parking
 from .race import Race
 from .vision import LaneDetector
 
@@ -49,6 +50,9 @@ class DriveCourse(Node):
         self.steering = Steering(self.p)
         self.race = Race(self.p)
         self.slalom = Slalom(self.p)
+        self.parking = Parking(self.p)
+        self.angular = 0.
+        self.image_ok = False
         self.gate = Gate(self.p)
         self.pose = None
         self.tape_visible = False
@@ -77,6 +81,7 @@ class DriveCourse(Node):
         if calibration == self.calibration:
             return
         self.calibration = calibration
+        self.image_ok = False
         self.tape_visible = False
         self.detector = self.error = None
         if (msg.distortion_model not in ('', 'plumb_bob', 'rational_polynomial')
@@ -95,12 +100,30 @@ class DriveCourse(Node):
             return
         pos, q = msg.pose.pose.position, msg.pose.pose.orientation
         yaw = math.atan2(2 * (q.w*q.z + q.x*q.y), 1 - 2 * (q.y**2 + q.z**2))
-        if not math.isfinite(yaw) or not .99 < q.x**2 + q.y**2 + q.z**2 + q.w**2 < 1.01:
+        self.angular = msg.twist.twist.angular.z
+        if (not math.isfinite(yaw) or not math.isfinite(self.angular)
+                or not .99 < q.x**2 + q.y**2 + q.z**2 + q.w**2 < 1.01):
             self.pose = None
             self.race.odom_stamp = None
+            self.parking.still_since = None
             return
+        if self.race.odom_stamp is None or stamp - self.race.odom_stamp > self.p['odom_timeout']:
+            self.parking.still_since = None
         self.race.odometry(stamp, pos.x, pos.y, msg.twist.twist.linear.x)
         self.pose = (pos.x, pos.y, yaw) if self.race.odom_stamp is not None else None
+        self.parking.odometry(stamp, self.pose, self.race.velocity, self.angular)
+
+    def pose_at(self, stamp):
+        """Align a parking observation with the most recent wheel odometry."""
+        if self.pose is None:
+            return None
+        dt = stamp - self.race.odom_stamp
+        if abs(dt) > self.p['odom_timeout']:
+            return None
+        x, y, yaw = self.pose
+        distance = self.race.velocity * dt
+        mid = yaw + self.angular * dt / 2
+        return x + distance*math.cos(mid), y + distance*math.sin(mid), yaw + self.angular*dt
 
     def observe_markers(self, stamp, bgr, road):
         if self.race.phase == 'waiting':
@@ -111,6 +134,11 @@ class DriveCourse(Node):
             green, distance = self.markers.acceleration(road)
             self.race.observe(stamp, on_green=green, distance=distance)
         elif self.race.phase == 'lap' and not self.slalom.active:
+            if self.parking_pending:
+                pose = self.pose_at(stamp)
+                if pose is not None:
+                    self.parking.observe_image(road, self.detector, pose, self.slalom)
+                return
             late_lap = self.race.travel >= self.p['min_lap_m']
             if self.gate.phase != 'done' and (self.slalom.done or late_lap):
                 if self.race.odom_stamp is None:
@@ -130,6 +158,7 @@ class DriveCourse(Node):
         if self.image_stamp is not None and stamp <= self.image_stamp <= now:
             return
         self.image_stamp = stamp
+        self.image_ok = False
         self.error = self.yaw_rate = None
         self.tape_visible = False
         if (self.detector is None or self.calibration[:2] != (msg.width, msg.height)
@@ -146,6 +175,7 @@ class DriveCourse(Node):
             self.gate.reset_confirmation()
             self.get_logger().error(str(exc), throttle_duration_sec=2.0)
             return
+        self.image_ok = bool(bgr.any())
         self.tape_visible = bool(lane.yellow.any() or lane.white.any())
         self.error = lane.error
         if self.error is not None:
@@ -163,13 +193,20 @@ class DriveCourse(Node):
             debug.header = msg.header
             self.debug_pub.publish(debug)
 
+    @property
+    def parking_pending(self):
+        return self.slalom.done and self.slalom.origin is not None and self.parking.phase != 'done'
+
     def on_scan(self, msg):
         stamp = Time.from_msg(msg.header.stamp).nanoseconds * 1e-9
         if self.scan_stamp is not None and stamp <= self.scan_stamp:
             return
         self.scan_stamp = stamp
         self.distance = front_range(msg, self.p['laser_yaw'], self.p['front_half_angle'])
-        if self.race.phase == 'lap' and not self.slalom.done:
+        if self.parking_pending:
+            self.distance = self.parking.observe_scan(
+                msg, self.pose_at(stamp), self.slalom, self.distance)
+        elif self.race.phase == 'lap' and not self.slalom.done:
             if self.pose is None or abs(stamp - self.race.odom_stamp) > self.p['odom_timeout']:
                 if self.slalom.active:
                     self.distance = None
@@ -191,6 +228,9 @@ class DriveCourse(Node):
         # Boxes can hide the lane centre. During the slalom require visible
         # tape and a lidar-localised target, while keeping all sensor timeouts.
         error = self.error
+        if self.parking.maneuvering:
+            # Facing into a bay the road tapes leave the camera field of view.
+            error = 0. if self.image_ok else None
         if self.slalom.active:
             error = None
             if self.tape_visible and self.pose is not None:
@@ -201,7 +241,8 @@ class DriveCourse(Node):
         detail = ''
         if reason == 'obstacle':
             limit = self.p['clear_range' if self.blocked else 'stop_range']
-            detail = self.slalom.hazard or f'front={self.distance:.3f}m limit={limit:.3f}m'
+            sector = 'parking' if self.parking_pending else 'front'
+            detail = self.slalom.hazard or f'{sector}={self.distance:.3f}m limit={limit:.3f}m'
             self.blocked = True
         elif reason == 'stale_camera' and self.image_stamp is not None:
             detail = f'age={now - self.image_stamp:.3f}s'
@@ -211,9 +252,17 @@ class DriveCourse(Node):
             state = 'preview/' + (reason or self.race.light)
         else:
             speed, state = self.race.command(now, reason)
+            override = None
+            if state != 'lap':
+                self.parking.still_since = None
             if state.startswith('finish') and state != self.state:
                 detail = f'axle_offset={self.race.axle_offset:+.3f}m'
-            if state == 'lap' and not self.slalom.active:
+            if state == 'lap' and self.parking_pending:
+                speed, override, state = self.parking.command(
+                    self.pose, self.slalom, self.race.velocity, self.angular, self.race.odom_stamp)
+                if self.parking.phase == 'rejoin':
+                    self.error = None
+            elif state == 'lap' and not self.slalom.active:
                 speed, state = self.gate.command(
                     speed, self.race.travel, self.race.velocity, self.race.odom_stamp)
                 if state.startswith('gate_'):
@@ -224,10 +273,11 @@ class DriveCourse(Node):
             elif not speed:
                 self.gate.reset_confirmation()
             if speed and self.slalom.active:
+                speed, override, state = self.slalom.command(self.pose)
+            if override is not None:
                 self.steering.reset()
                 self.yaw_rate = None
-                speed, yaw_rate, state = self.slalom.command(self.pose)
-                self.publish(speed, yaw_rate)
+                self.publish(speed, override)
             else:
                 self.drive(speed)
         if state != self.state:

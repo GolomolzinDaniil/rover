@@ -57,6 +57,13 @@ drive_course:
     body_half_width: 0.11025
     body_margin: 0.018
 
+    # Two blue bays on the left after the construction hairpin, metres.
+    parking_pitch: 0.54
+    parking_depth: 0.69
+    parking_entry: 0.44      # lane centre to near edge of blue paint
+    parking_speed: 0.12
+    parking_hold: 2.2        # seconds of confirmed standstill
+
     # Gate: offsets along the lane, from the centre of the white line.
     gate_line_width: 0.038
     gate_line_to_arm: 0.38
