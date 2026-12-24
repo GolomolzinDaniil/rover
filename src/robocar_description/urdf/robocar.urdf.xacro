@@ -68,8 +68,9 @@
   </joint>
 
   <link name="rear_support_link">
+    <!-- Let sdformat name this collision so it receives the low friction below. -->
     <xacro:visual component="caster"/>
-    <collision name="rear_support_collision">
+    <collision>
       <geometry><sphere radius="${radius}"/></geometry>
     </collision>
     <inertial>

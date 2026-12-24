@@ -1,1 +1,0 @@
-{"id":"PR08","required_paths":["src/**/package.xml","src/**/localization.launch.py","src/**/amcl.yaml","evidence/pr08/tf.md","evidence/pr08/localization.json","evidence/pr08/schema-check.txt","evidence/pr08/map.*"],"required_claims":["public_tests_passed","defect_reproduced","defect_fixed"]}

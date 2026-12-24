@@ -26,6 +26,20 @@ Visualization Manager:
       Visual Enabled: true
       Collision Enabled: false
       Alpha: 1
+    - Class: rviz_default_plugins/LaserScan
+      Name: Lidar
+      Enabled: true
+      Topic:
+        Value: /scan
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Depth: 5
+      Color Transformer: FlatColor
+      Color: 255; 80; 20
+      Size (m): 0.012
+      Style: Spheres
+      Value: true
     - Class: rviz_default_plugins/TF
       Name: Frames
       Enabled: true
@@ -34,6 +48,37 @@ Visualization Manager:
       Show Axes: true
       Show Arrows: true
       Show Names: true
+<<<<<<< HEAD
+=======
+    - Class: rviz_default_plugins/Image
+      Name: Raw camera
+      Enabled: true
+      Max Value: 1
+      Median window: 5
+      Min Value: 0
+      Normalize Range: false
+      Topic:
+        Value: /color/image
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Depth: 5
+      Value: true
+    - Class: rviz_default_plugins/Image
+      Name: Lane target
+      Enabled: true
+      Max Value: 1
+      Median window: 5
+      Min Value: 0
+      Normalize Range: false
+      Topic:
+        Value: /lane/debug
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Depth: 5
+      Value: true
+>>>>>>> 8fbc21a8dd64bc7dd90fd0a6c8a9e89cfc6b1ea9
   Views:
     Current:
       Class: rviz_default_plugins/Orbit

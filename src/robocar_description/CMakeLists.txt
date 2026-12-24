@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(robocar_description)
 find_package(ament_cmake REQUIRED)
-install(DIRECTORY urdf meshes launch rviz config DESTINATION share/${PROJECT_NAME})
-install(FILES README.md LICENSE CAD_NOTICE.md DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY urdf meshes config DESTINATION share/${PROJECT_NAME})
+install(FILES LICENSE CAD_NOTICE.md DESTINATION share/${PROJECT_NAME})
 ament_package()

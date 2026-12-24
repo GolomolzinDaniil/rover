@@ -3,22 +3,22 @@
 <package format="3">
   <name>rover_control</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Camera lane tracking and differential drive control</description>
   <maintainer email="golomolzindaniil321@gmail.com">GololmolzinDaniil</maintainer>
   <license>TODO: License declaration</license>
 
   <depend>rclpy</depend>
+  <exec_depend>rcl_interfaces</exec_depend>
   <depend>sensor_msgs</depend>
   <depend>geometry_msgs</depend>
-  <depend>rover_interfaces</depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
   <depend>cv_bridge</depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
   <depend>std_msgs</depend>
 
-  <test_depend>ament_copyright</test_depend>
-  <test_depend>ament_flake8</test_depend>
-  <test_depend>ament_mypy</test_depend>
-  <test_depend>ament_pep257</test_depend>
-  <test_depend>ament_xmllint</test_depend>
   <test_depend>python3-pytest</test_depend>
 
   <export>

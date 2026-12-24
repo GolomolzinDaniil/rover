@@ -1,0 +1,72 @@
+# Adapted for Rover from Lijnx/autorace-2026 (1a0e5a1), robocar_lane/config/lane.yaml.
+# SPDX-License-Identifier: Apache-2.0
+
+drive_course:
+  ros__parameters:
+    # base_footprint -> camera_link (metres; positive pitch looks down)
+    camera_xyz: [0.065, -0.00567, 0.103]
+    camera_pitch: 0.20
+    roi_m: [0.12, 0.88, 0.68]  # near, far, half-width
+    lookahead_m: 0.32
+    half_lane_m: 0.325
+    min_tape_m: 0.15           # longitudinal extent required for a boundary
+    yellow_low: [13, 105, 145]
+    yellow_high: [38, 255, 255]
+    white_low: [0, 0, 205]
+    white_high: [179, 70, 255]
+
+    speed: 0.20              # m/s, normal lap
+    max_yaw_rate: 0.60
+    kp: 4.0
+    ki: 0.0
+    kd: 0.0
+    integral_limit: 0.05  # max contribution, rad/s
+    trim: 0.0             # per-robot correction, rad/s
+
+    camera_timeout: 0.30
+    scan_timeout: 0.35
+    laser_yaw: 3.141592653589793  # laser_frame points backwards
+    front_half_angle: 0.52        # rad
+    stop_range: 0.35              # m from the lidar
+    clear_range: 0.40             # hysteresis after obstacle detection
+
+    # One lap. Distances refer to the drive axle, time is ROS time.
+    green_frames: 3
+    sprint_speed: 0.40        # m/s, Gazebo DiffDrive limit
+    brake_decel: 0.38         # m/s², below the drive limit of 0.50
+    reaction_time: 0.10       # s, allow for sensing and actuator delay
+    hold_seconds: 5.0
+    odom_timeout: 0.20
+    min_lap_m: 12.0           # ignore the start marking until well into the lap
+    finish_margin_m: 0.30     # drive axle stop target beyond the chequered strip centre
+    green_low: [45, 80, 55]   # green pavement (HSV)
+    green_high: [95, 255, 255]
+    light_roi: [0.04, 0.10, 0.96, 0.46]  # left, top, right, bottom / image size
+
+    # Construction area, metres in the drive-axle frame (X forward, Y left).
+    laser_x: -0.130
+    block_length: 0.085
+    block_width: 0.180
+    block_pitch: 0.49         # longitudinal spacing between centres
+    block_offset: 0.188       # centre of a box to lane centre
+    slalom_offset: 0.105      # peak lateral displacement of the drive axle
+    slalom_speed: 0.065       # m/s
+    slalom_max_yaw_rate: 0.30 # rad/s, tight clearances between boxes
+    body_front: 0.066
+    body_rear: 0.213
+    body_half_width: 0.11025
+    body_margin: 0.018
+
+    # Two blue bays on the left after the construction hairpin, metres.
+    parking_pitch: 0.54
+    parking_depth: 0.69
+    parking_entry: 0.44      # lane centre to near edge of blue paint
+    parking_speed: 0.12
+    parking_hold: 2.2        # seconds of confirmed standstill
+
+    # Gate: offsets along the lane, from the centre of the white line.
+    gate_line_width: 0.038
+    gate_line_to_arm: 0.38
+    gate_stop_gap: 0.10      # front edge to the near edge of the line
+    gate_flag_roi: [0.30, 0.30, 0.55, 0.51]  # left, top, right, bottom / image size
+    gate_open_frames: 4      # consecutive clear images after seeing the lowered flag
