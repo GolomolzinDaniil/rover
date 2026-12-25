@@ -1,0 +1,10 @@
+FROM ros:lyrical-ros-base AS deps
+SHELL ["/bin/bash", "-eo", "pipefail", "-c"]
+RUN apt-get -o Acquire::Retries=3 update && DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
+    build-essential cmake git python3-colcon-common-extensions python3-pytest python3-opencv python3-numpy python3-yaml \
+    libasio-dev libtinyxml2-dev libssl-dev ros-lyrical-{cv-bridge,v4l2-camera,xacro,robot-state-publisher,tf2-ros-py,tf2-tools,rosbag2} \
+    ros-lyrical-{micro-ros-msgs,ament-lint-auto,ament-cmake-gtest,rmw-fastrtps-cpp} \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /ws
+ENV HOME=/tmp
+USER 1000:1000

@@ -1,6 +1,22 @@
 #!/usr/bin/env bash
 set -eo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+if [[ ${1:-} == real-uart-check ]]; then
+    [[ $# == 1 ]] || exit 2
+    exec bash hardware/uart-check.bash
+fi
+if [[ ${1:-} == real-motor-check ]]; then
+    [[ $# == 1 ]] || exit 2
+    exec bash hardware/motor-check.bash
+fi
+if [[ ${1:-} == real-storage ]]; then exec bash hardware/storage.bash; fi
+case "${1:-}" in
+    real|real-*)
+        if [[ ${ROVER_BACKEND:-docker} == rover-hw ]]; then
+            exec bash hardware/run.bash "$@"
+        fi
+        exec bash hardware/remote.bash "$@" ;;
+esac
 
 source /opt/ros/lyrical/setup.bash
 # Keep simulator commands on this machine, separate from the physical car.

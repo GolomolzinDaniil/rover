@@ -1,0 +1,11 @@
+drive_course:
+  ros__parameters:
+    # Nominal CAD/track geometry for preview. Measure before authorizing motion.
+    camera_xyz: [0.065, -0.00567, 0.103]
+    camera_pitch: 0.20
+    laser_x: -0.130
+    laser_yaw: 3.141592653589793
+    speed: 0.10
+    sprint_speed: 0.10
+    parking_speed: 0.10
+    max_yaw_rate: 0.30

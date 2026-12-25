@@ -14,9 +14,25 @@
 | --- | --- |
 | [`README.md`](../README.md) | Команды запуска, ручная настройка трассы, проверка и ожидаемые статусы ровера. |
 | [`run.bash`](../run.bash) | Загружает ROS 2 Lyrical, задаёт домен и раздел Gazebo. Собирает пакеты и запускает симуляцию либо передаёт ручную команду на трассу. |
+| [`setup-robot.bash`](../setup-robot.bash) | Запускается с ноутбука и передаёт установщик и контроллер по SSH на бортовой компьютер. |
+| [`scripts/install-orangepi.bash`](../scripts/install-orangepi.bash) | Проверяет плату и диск, ставит зависимости ROS 2, собирает пакеты реального ровера и проверяет контроллер без движения. |
+| [`docs/PHYSICAL_ROBOT.md`](PHYSICAL_ROBOT.md) | Результаты проверки Orange Pi 5, аппаратные блокеры и безопасный порядок подготовки. |
+| [`docs/HANDOFF.md`](HANDOFF.md) | Краткое состояние проекта и инструкции следующему агенту для продолжения работ. |
 | [`.gitignore`](../.gitignore) | Исключает из Git результаты сборки, журналы, кэши Python и локальные окружения. |
 | [`docs/OBSTACLES.md`](../docs/OBSTACLES.md) | Объясняет алгоритмы каждого этапа, условия начала движения и причины остановок. |
 | [`docs/FILES.md`](../docs/FILES.md) | Эта карта путей и назначения файлов. |
+
+## Профиль Docker по умолчанию
+
+| Путь | Назначение |
+| --- | --- |
+| [remote.bash](../hardware/remote.bash), [board.bash](../hardware/board.bash) | SSH, выбор устройства, защита UART, режимы диагностики и rosbag. |
+| [storage.bash](../hardware/storage.bash) | Чтение состояния NVMe, файловой системы и журнала ядра без запуска Docker. |
+| [Dockerfile.lyrical](../hardware/Dockerfile.lyrical), [build-lyrical.bash](../hardware/build-lyrical.bash) | Образ ARM64, архивы курса, сборка и тесты в `~/rover_docker`. |
+| [real.launch.py](../hardware/real.launch.py), [real.yaml](../hardware/real.yaml) | Раздельные запуски камеры, C1, диагностики и одометрии, параметры физического профиля. |
+| [observe.py](../hardware/observe.py) | Частоты, время, QoS, направления скана, кадры PNG и поток MJPEG. |
+| [ap_observer.py](../hardware/ap_observer.py) | Чтение параметров AP и адаптер IMU с синхронизацией времени. |
+| [checkerboard.pdf](checkerboard.pdf), [intrinsics.py](../hardware/intrinsics.py) | Мишень A4 с клеткой 25 мм, подбор калибровки и контроль репроекции. |
 
 ## Управление движением
 
@@ -138,3 +154,26 @@
 | [`src/rover_control/test/frames/gate_60.png`](../src/rover_control/test/frames/gate_60.png) | Частично поднятая стрела. Ожидается состояние unknown. |
 | [`src/rover_control/test/frames/gate_90.png`](../src/rover_control/test/frames/gate_90.png) | Полностью поднятая стрела. Ожидается состояние open. |
 | [`src/rover_control/test/frames/finish.png`](../src/rover_control/test/frames/finish.png) | Шахматная разметка после последней шпильки. Проверка расстояния до створа. |
+
+### Изолированная диагностика rover-hw
+
+| Путь | Назначение |
+|---|---|
+| [ISOLATED.md](ISOLATED.md) | Сборка на Focal, порты, остановки и порядок измерений. |
+| [Dockerfile](../hardware/Dockerfile), [build.bash](../hardware/build.bash) | Lyrical ARM64 и сборка workspace в ~/rover-hw. |
+| [run.bash](../hardware/run.bash), [check.bash](../hardware/check.bash) | Ограничение устройств и сети, диагностика контейнера. |
+| [real.launch.py](../src/rover_bringup/launch/real.launch.py), [real.yaml](../hardware/real.yaml) | TF, датчики и тестовый выход алгоритма. |
+| [camera.py](../hardware/camera.py), [report.py](../hardware/report.py) | UVC, CameraInfo, частоты, возраст и QoS сообщений. |
+| [view.bash](../hardware/view.bash), [view.py](../hardware/view.py) | Односторонний просмотр камеры и скана по SSH. |
+| [qgc-port.bash](../hardware/qgc-port.bash) | USB serial на ноутбуке без открытия порта. |
+| [bench.csv](../hardware/bench.csv), [bench_csv.py](../hardware/bench_csv.py) | Шаблон и расчёты стендовых измерений без управления приводом. |
+| [motor-check.bash](../hardware/motor-check.bash) | Диагностика UART и ROS без доступа к приводу и камере. |
+| [uart-check.bash](../hardware/uart-check.bash) | Проверка состояния UART без открытия портов. |
+| [enable-uarts.bash](../hardware/enable-uarts.bash) | Установка проверенного файла загрузки на этом Orange Pi и перезагрузка. Требует согласования. |
+| [pixhawk_read.py](../hardware/pixhawk_read.py) | Чтение Pixhawk1 по USB через pymavlink и pyserial, опция `--backup` сохраняет параметры. |
+| [wheel_watch.py](../hardware/wheel_watch.py) | Запись двух дистанций WHEEL_DISTANCE в CSV через USB в Hold с включённой Safety и Disarmed. |
+| [bench_log.py](../hardware/bench_log.py) | Чтение журнала Pixhawk по USB в Hold и Disarmed или анализ BIN. Сравнение RCOU и WENC по интервалам активности выходов, включая раздельные команды без GUIP. |
+| [DRIVE_DIAGNOSIS.md](DRIVE_DIAGNOSIS.md) | Измерения на двух аккумуляторах, архивные команды MAIN1 и MAIN3, порядок локализации неисправности. |
+| [bench_once.py](../hardware/bench_once.py) | Проверка готовности или один стендовый импульс через robocar_runtime с ручным допуском. |
+
+[storage.bash](../hardware/storage.bash) проверяет NVMe и журнал ядра. [shm.xml](../hardware/shm.xml) задаёт транспорт Fast DDS в изолированном профиле.

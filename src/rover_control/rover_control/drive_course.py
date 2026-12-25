@@ -41,6 +41,9 @@ class DriveCourse(Node):
             for key, value in defaults.items()
         }
         drive = self.declare_parameter('drive', False, ParameterDescriptor(read_only=True)).value
+        dry_run = self.declare_parameter('dry_run', False, ParameterDescriptor(read_only=True)).value
+        if drive and dry_run:
+            raise ValueError('drive and dry_run are mutually exclusive')
         if not (0 < self.p['speed'] <= .40 and 0 < self.p['max_yaw_rate'] <= 1.25
                 and 0 < self.p['camera_timeout'] <= .4 and 0 < self.p['scan_timeout'] <= .5
                 and .35 <= self.p['stop_range'] < self.p['clear_range']
@@ -72,9 +75,13 @@ class DriveCourse(Node):
         self.error_pub = self.create_publisher(Float32, '/lane/error_m', 1)
         status = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.status_pub = self.create_publisher(String, '/lane/status', status)
-        self.cmd_pub = self.create_publisher(TwistStamped, '/cmd_vel', 1) if drive else None
+        topic = '/rover/dry_run/cmd_vel' if dry_run else '/cmd_vel'
+        if dry_run and self.resolve_topic_name(topic) != topic:
+            raise ValueError('Diagnostic commands cannot be remapped')
+        self.cmd_pub = self.create_publisher(TwistStamped, topic, 1) if drive or dry_run else None
         self.create_timer(.025, self.control)
-        self.get_logger().info('Drive enabled' if drive else 'Preview only: no /cmd_vel publisher')
+        self.get_logger().info(f'Command output: {self.cmd_pub.topic_name}' if self.cmd_pub
+                               else 'Preview only: no /cmd_vel publisher')
 
     def on_info(self, msg):
         calibration = (msg.width, msg.height, tuple(msg.k), tuple(msg.d), msg.distortion_model)
